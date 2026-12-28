@@ -1242,7 +1242,7 @@ function ensureLive() {
     job.failed++;
   };
   const worker = async () => { while (i < todo.length) { const a = todo[i++]; await one(a); job.done++; if (job.done % 20 === 0) render(); } };
-  Promise.all([1, 2, 3, 4].map(worker)).then(() => {
+  Promise.all([1, 2, 3, 4, 5, 6].map(worker)).then(() => {
     try { const keys = Object.keys(LIVE); while (keys.length > 12) delete LIVE[keys.shift()]; localStorage.setItem("lhm-live-v1", JSON.stringify(LIVE)); } catch (e) {}
     LIVEJOB = null; if (job.failed) { job.stuck = true; LIVEJOB = null; LASTFAIL = {name, mode, n: job.failed}; } else LASTFAIL = null;
     render();
@@ -1250,7 +1250,7 @@ function ensureLive() {
 }
 let LASTFAIL = null;
 function liveNote() {
-  if (LIVEJOB) return "Working out journeys to " + LIVEJOB.name + ": " + LIVEJOB.done + " of " + LIVEJOB.total + " areas. This takes a minute or two the first time, then it is kept on this device.";
+  if (LIVEJOB) return "Working out journeys to " + LIVEJOB.name + ": " + LIVEJOB.done + " of " + LIVEJOB.total + " areas. This can take a few minutes the first time, then it is kept on this device. You can keep using the map meanwhile.";
   if (LASTFAIL && [state.dest, state.dest2].includes("@" + LASTFAIL.name)) return "Journeys to " + LASTFAIL.name + " could not be fetched for " + LASTFAIL.n + " areas. Check your connection and pick the station again to retry.";
   return "";
 }
@@ -1384,6 +1384,7 @@ function matchStation(txt) { const m = stations(); if (!m) return null; const t 
 function wirePicker(id, set) {
   const sel = $(id), inp = $(id + "-pick");
   sel.addEventListener("change", () => { if (sel.value === "@") { inp.hidden = false; inp.value = ""; inp.focus(); } else inp.hidden = true; });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inp.dispatchEvent(new Event("change", {bubbles: true})); } });
   inp.addEventListener("change", () => { const n = matchStation(inp.value); if (!n) { inp.value = ""; inp.placeholder = "No station of that name. Try again"; return; } inp.hidden = true; addDestOpt(id, "@" + n); sel.value = "@" + n; set("@" + n); });
 }
 function render() {
@@ -1814,7 +1815,7 @@ function start(saved) {
   $("commute-off").addEventListener("change", e => { state.off = e.target.checked; render(); });
   $("w-musts").innerHTML = MUSTS.map((m, i) => '<label><input type="checkbox" id="w-must-' + i + '">' + m[3] + "</label>").join("");
   wirePicker("commute-dest", d => { state.dest = d; if (!state.maxMin) state.maxMin = 40; render(); }); wirePicker("commute-dest2", d => { state.dest2 = d; if (!state.maxMin2) state.maxMin2 = 40; render(); });
-  wirePicker("w-dest", () => { wizSync(); render(); }); wirePicker("w-dest2", () => { wizSync(); render(); });
+  wirePicker("w-dest", () => { if ($("w-mins").value === "0") $("w-mins").value = "40"; wizSync(); render(); }); wirePicker("w-dest2", () => { if ($("w-mins2").value === "0") $("w-mins2").value = "40"; wizSync(); render(); });
   $("commute-dest").addEventListener("change", e => { if (e.target.value === "@") return; state.dest = e.target.value; if (state.dest && !state.maxMin) state.maxMin = 40; if (!state.dest) state.maxMin = 0; render(); });
   $("commute-max").addEventListener("change", e => { state.maxMin = +e.target.value; render(); });
   $("wiz-btn").addEventListener("click", () => { state.wiz = !state.wiz; if (state.wiz) { wizFill(); state.filters = false; if (matchMedia("(max-width:720px)").matches) state.min = true; } render(); });
