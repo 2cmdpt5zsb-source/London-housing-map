@@ -1010,6 +1010,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 h4.blk{font-size:15px;margin:14px 0 4px;padding-top:10px;border-top:2px solid var(--line)}
 details.more{border-top:1px solid var(--line);padding-top:10px}details.more>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);margin-bottom:6px}details.more[open]>summary{margin-bottom:12px}details.more .field{margin-bottom:14px}
 .skip{position:absolute;left:8px;top:-60px;z-index:99;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;font-weight:600}.skip:focus{top:8px}
+ul.trade{margin:0 0 6px;padding-left:18px}ul.trade li{margin:0 0 6px}ul.trade .link{font-weight:700}
 .note.warn{background:#fbf3e4;border:1px solid #ecdcb8;border-radius:10px;padding:8px 10px;color:#5c4a1f}
 .detail h3{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
 .detail p.note{font-size:12px;color:var(--muted);margin:8px 0 0}
@@ -1763,10 +1764,28 @@ function voteHTML(a, isD) {
     + '<p class="note">General election, 4 July 2024, for the Westminster ' + (list.length > 1 ? "constituencies" : "constituency") + " most homes here fall in; the five largest parties by votes are shown. Later by-elections and council elections are not included. Shown for information only and not used in any score, filter or ranking. Source: UK Parliament.</p>";
 }
 // The area panel is long, so each section folds. The headline sections start open; the rest open on a tap and stay as the reader left them.
-const FOLD_OPEN = /^(How the score|Postcode districts|Towns|Median sold price by type|Median monthly rent|Journeys|Compare|Typical distance|At your pin|Postcode report)/, FOLD = {};
-{ const plain = renderDetail; renderDetail = function (rows) { plain(rows); scoreWhy(rows); foldDetail(); }; }
+const FOLD_OPEN = /^(Trade-offs|How the score|Postcode districts|Towns|Median sold price by type|Median monthly rent|Journeys|Compare|Typical distance|At your pin|Postcode report)/, FOLD = {};
+{ const plain = renderDetail; renderDetail = function (rows) { plain(rows); const a = AREAS[state.level].find(x => x.key === state.sel), first = a && [...$("detail").children].find(c => c.tagName === "H3"); if (first) first.insertAdjacentHTML("beforebegin", tradeHTML(a, rows)); scoreWhy(rows); foldDetail(); }; }
 // Opens a score up: for each thing that matters, this area's real figure, how it scores, its weight and the points it adds.
 const SCORE_FMT = {commute: v => v + " min", cost: v => gbp(Math.round(v)) + " a month", schools: v => metres(v) + " to good schools", green: v => metres(v) + " to a park", safety: v => vsTxt(v) + " typical crime", quiet: v => v + "% near loud roads", station: v => metres(v) + " to a station"};
+// Trade-offs in plain words: what you would gain and give up by choosing a different area instead of this one.
+// Uses only figures already on the map, and only compares like with like (London with London, commuter belt with commuter belt).
+function tradeHTML(a, rows) {
+  if (state.mode === "trend" || !rows) return ""; const p = priceOf(a), dest = state.dest || "bank", t = tripMin(a, dest), c = crimeVs(a); if (p == null) return "";
+  const rent = state.mode === "rent", per = v => rent ? v : monthly(v), pool = rows.filter(r => r.fits && !r.thin).map(r => r.a).filter(x => x !== a && !!x.cb === !!a.cb).map(x => ({x, p: priceOf(x), t: tripMin(x, dest), c: crimeVs(x)})).filter(o => o.p != null);
+  const money = d => gbp(Math.round(Math.abs(per(d)) / 10) * 10) + " a month " + (rent ? "" : "on the mortgage "), where = " to " + esc(destShort(dest)), out = [], used = new Set();
+  const say = (o, text) => { if (!o || used.has(o.x)) return; used.add(o.x); out.push('<li><button class="link" data-go="' + esc(o.x.key) + '">' + esc(o.x.name) + "</button>: " + text + "</li>"); };
+  if (t != null) {
+    const cheaper = pool.filter(o => o.t != null && o.t <= t + 15 && o.p <= p * .95).sort((m, n) => m.p - n.p)[0];
+    if (cheaper) say(cheaper, "about " + money(p - cheaper.p) + "less" + (rent ? "" : " (" + short(p - cheaper.p) + " off the price)") + ", for " + (cheaper.t > t ? (cheaper.t - t) + " min longer" : cheaper.t < t ? (t - cheaper.t) + " min shorter" : "the same journey") + where + ".");
+    const faster = pool.filter(o => o.t != null && o.t <= t - 5 && o.p <= p * 1.15).sort((m, n) => m.t - n.t || m.p - n.p)[0];
+    if (faster) say(faster, (t - faster.t) + " min shorter" + where + ", for about " + money(faster.p - p) + (faster.p > p ? "more" : "less") + ".");
+  }
+  if (c != null) { const calmer = pool.filter(o => o.c != null && o.c <= c - .15 && o.p <= p * 1.05 && (t == null || (o.t != null && o.t <= t + 10))).sort((m, n) => m.c - n.c)[0];
+    if (calmer) say(calmer, "recorded crime in its typical neighbourhood is " + Math.round((1 - calmer.c / c) * 100) + "% lower, for about " + money(calmer.p - p) + (calmer.p > p ? "more" : "less") + (t != null && calmer.t != null ? " and " + (calmer.t > t ? (calmer.t - t) + " min longer" : calmer.t < t ? (t - calmer.t) + " min shorter" : "the same journey") + where : "") + "."); }
+  if (!out.length) return "<h3>Trade-offs</h3>" + '<p class="note" style="margin-top:0">No other ' + (a.cb ? "commuter area" : "London area") + " in your current results is clearly cheaper, quicker or lower in crime without a large cost elsewhere.</p>";
+  return "<h3>Trade-offs</h3><ul class=\"trade\">" + out.join("") + '</ul><p class="note">Compared with ' + esc(a.name) + ", among the areas in your current results" + (state.dest ? "" : "; journeys are to Bank because no destination is set") + ". " + (rent ? "Rents are medians for a " + BED_NAME[state.beds] + "." : "Monthly figures use the median price and your mortgage settings; they leave out the costs listed under monthly cost.") + " Only areas that meet your filters and have enough sales are suggested. These are area medians, which reflect the mix of homes sold: an area of mostly small flats looks cheaper than one of houses, so set a property type or bedrooms in Filters for a fairer comparison.</p>";
+}
 function scoreWhy(rows) {
   if (!(state.byPrio || state.duo.on) || !rows) return; const a = AREAS[state.level].find(x => x.key === state.sel); if (!a) return;
   const d = duoScores(rows).get(a), first = [...$("detail").children].find(c => c.tagName === "H3"); if (!first) return;
@@ -2073,6 +2092,7 @@ function start(saved) {
   $("panel-min").addEventListener("click", () => { state.min = !state.min; render(); });
   document.querySelector(".ptabs").addEventListener("click", e => { const t = e.target.closest("[data-p]"); if (t) { state.tab = t.dataset.p; state.min = false; render(); } });
   $("find").addEventListener("change", e => { if (PC_RE.test(e.target.value.trim())) { lookupPostcode(e.target.value.trim()); e.target.value = ""; return; } state.pcMsg = ""; const v = e.target.value.trim().toLowerCase(), a = AREAS[state.level].find(x => x.name.toLowerCase() === v) || AREAS[state.level].find(x => x.name.toLowerCase().startsWith(v)) || AREAS[state.level === "borough" ? "district" : "borough"].find(x => x.name.toLowerCase() === v); if (!v || !a) return; e.target.value = ""; if (!AREAS[state.level].includes(a)) { state.level = state.level === "borough" ? "district" : "borough"; fillFind(); } state.min = false; select(a.key, true); });
+  $("detail").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) select(g.dataset.go, true); });
   $("detail").addEventListener("click", e => { const d = e.target.closest("[data-drill]"), u = e.target.closest("[data-up]"); if (d) drill(d.dataset.drill); else if (u) climb(u.dataset.up);
     else if (e.target.closest("#home-btn")) { const id = (state.level === "district" ? "d:" : "b:") + state.sel; state.home = state.home === id ? "" : id; render(); }
     else if (e.target.closest("#star-btn")) { const id = (state.level === "district" ? "d:" : "b:") + state.sel, i = state.star.indexOf(id); if (i >= 0) state.star.splice(i, 1); else { if (state.star.length >= 6) state.star.shift(); state.star.push(id); } render(); } });
