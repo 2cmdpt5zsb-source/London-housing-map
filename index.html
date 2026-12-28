@@ -844,7 +844,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
         <input class="stpick" id="w-dest-pick" list="stn-list" placeholder="Type a station name" aria-label="Station for the first journey" hidden>
         <div class="two"><select id="w-dest2" aria-label="Second person's destination"></select><select id="w-mins2" aria-label="Longest second journey"></select></div>
         <input class="stpick" id="w-dest2-pick" list="stn-list" placeholder="Type a station name" aria-label="Station for the second journey" hidden>
-        <p class="hint">The second row is optional, for a second person. Choose “Another station…” for any of 700 London stations.</p></div>
+        <p class="hint">The second row is optional, for a second person. Limits have a fifth of leeway, so 60 min keeps areas up to 75. Choose “Another station…” for any of 700 London stations.</p></div>
       <div class="field"><span class="lab">Must have nearby</span><div class="checks" id="w-musts"></div></div>
       <div class="field"><span class="lab">Avoid</span><div class="checks" id="w-avoid"></div></div>
       <div class="field"><span class="lab">Show me</span>
@@ -923,7 +923,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
         <div class="two"><select id="commute-dest2" aria-label="Second journey destination"></select><select id="commute-max2" aria-label="Longest second journey"></select></div>
         <input class="stpick" id="commute-dest2-pick" list="stn-list" placeholder="Type a station name" aria-label="Station for the second journey" hidden>
         <p class="hint livenote" id="live-note" hidden></p><datalist id="stn-list"></datalist>
-        <div class="checks"><label><input type="checkbox" id="commute-off">Use off-peak times (arriving 1 pm) instead of rush hour</label></div>
+        <div class="checks"><label><input type="checkbox" id="commute-tol">Allow a little over the limit (a fifth: an hour allows up to 75 min)</label><label><input type="checkbox" id="commute-off">Use off-peak times (arriving 1 pm) instead of rush hour</label></div>
         <p class="hint">Door to door by public transport from the middle of each area, on a weekday. The second row is for a second person; an area must suit both.</p>
       </div>
       <div class="field sect">
@@ -1171,7 +1171,7 @@ const LOW_RENTS = 30;   // fewer recorded rents than this and the figure is flag
 
 let state = {mode: "trend", base: "2020", level: "borough", buyMin: 0, buy: BUY_STOPS.indexOf(600000), type: "A", trend: "any", rentMin: 0, rent: RENT_STOPS.indexOf(2500), beds: "2", sel: "", pin: null,
   near: {st: 0, bus: 0, sup: 0, pri: 0, sec: 0, nur: 0, park: 0}, q: {pri: "", sec: "", nur: ""}, layers: {st: false, sup: false, pri: false, sec: false, nur: false}, all: false, tab: "area", filters: false, min: false,
-  dest: "", maxMin: 0, dest2: "", maxMin2: 0, off: false, bbeds: "", avoid: {crime: false, flood: false, noise: false}, star: [], mort: {dep: 10, rate: 4.5, term: 25}, intro: true, wiz: false, byPrio: false,
+  dest: "", maxMin: 0, dest2: "", maxMin2: 0, off: false, bbeds: "", avoid: {crime: false, flood: false, noise: false}, star: [], mort: {dep: 10, rate: 4.5, term: 25}, intro: true, wiz: false, byPrio: false, tol: true,
   cost: {stay: 7, ftb: false, cards: 1}, byCost: false,
   duo: {on: false, w: [{commute: 2, cost: 2, schools: 0, green: 1, safety: 1, quiet: 1, station: 1}, {commute: 2, cost: 2, schools: 0, green: 1, safety: 1, quiet: 1, station: 1}]}};
 let RELAX = [], DUO = null;
@@ -1205,6 +1205,8 @@ function rentOf(a) {
 const bedLabel = a => { const k = a && state.beds === "any" ? rentOf(a)[2] : state.beds, r = BED_ROWS.find(b => b[0] === k); return r ? r[1].toLowerCase() : "any size"; };
 const buyWhat = () => state.bbeds ? (state.type === "A" ? BBED_NAME[state.bbeds] : ["", "one", "two", "three", "four-or-more"][state.bbeds] + "-bedroom " + TYPE_NAME[state.type]) : TYPE_NAME[state.type];
 const tripKey = d => d + (state.off ? "@off" : "");
+// Journey times are not exact, so a limit has some give: a fifth of the limit, rounded up to the next 5 minutes (60 allows up to 75, 90 up to 110).
+const tolOf = mx => state.tol === false ? 0 : Math.ceil(mx * .2 / 5) * 5;
 // Any-station journeys: looked up from TfL in the visitor's browser the first time a station is picked, then kept on the device.
 let LIVE = {}, LIVEJOB = null, STN = null;
 try { LIVE = JSON.parse(localStorage.getItem("lhm-live-v1") || "{}") || {}; } catch (e) { LIVE = {}; }
@@ -1270,7 +1272,8 @@ function criteria(a) {
   if (state.trend !== "any") { const c = chgOf(a);
     out.push({k: "trend", label: "Prices " + (state.trend === "up" ? "rose" : "fell") + " since " + state.base, ok: c != null && (state.trend === "up" ? c > 0 : c < 0), why: c == null ? "too few sales to say" : signed(c) + " since " + state.base, miss: c == null ? "price change unknown" : "prices " + signed(c)}); }
   for (const [d, mx, k] of [[state.dest, state.maxMin, "commute"], [state.dest2, state.maxMin2, "commute2"]]) { if (!d || !mx) continue; const t = tripMin(a, d), wait = t == null && isStn(d) && !liveDone(d), none = wait ? "journey time still loading" : "no journey found";
-    out.push({k, label: "Within " + mx + " min of " + destName(d), ok: t != null && t <= mx, why: t == null ? none : t + " min " + (state.off ? "off-peak" : "at rush hour"), miss: t == null ? none : t + " min to " + destShort(d)}); }
+    const tol = tolOf(mx);
+    out.push({k, label: (tol ? "About " : "Within ") + mx + " min to " + destName(d) + (tol ? " (up to " + (mx + tol) + ")" : ""), ok: t != null && t <= mx + tol, close: t != null && t > mx && t <= mx + tol, why: t == null ? none : t + " min " + (state.off ? "off-peak" : "at rush hour") + (t > mx && t <= mx + tol ? ", " + (t - mx) + " over but within your leeway" : ""), miss: t == null ? none : t + " min to " + destShort(d)}); }
   const e = a.env || {};
   if (state.avoid.crime) { const c = e.crime; out.push({k: "crime", label: "Crime at or below the London average", ok: !!c && c[0] <= 1, why: c ? (c[0] === 1 ? "level with" : Math.round(Math.abs(c[0] - 1) * 100) + "% " + (c[0] > 1 ? "above" : "below")) + " the London average" : "no figure", miss: c ? "crime " + Math.round((c[0] - 1) * 100) + "% above average" : "no crime figure"}); }
   if (state.avoid.flood) { const f = e.flood, sh = f ? f[0] + f[1] : null; out.push({k: "flood", label: "Little river or sea flood risk", ok: sh != null && sh <= 10, why: sh == null ? "no figure" : sh + "% of the area in a flood zone", miss: sh == null ? "no flood figure" : sh + "% in a flood zone"}); }
@@ -1418,7 +1421,7 @@ function render() {
   syncDest(); ensureLive();
   { const n = liveNote(); $("live-note").hidden = !n; $("live-note").textContent = n; }
   $("commute-dest").value = state.dest; $("commute-max").value = state.maxMin; $("commute-max").disabled = !state.dest;
-  $("commute-dest2").value = state.dest2; $("commute-max2").value = state.maxMin2; $("commute-max2").disabled = !state.dest2; $("commute-off").checked = !!state.off;
+  $("commute-dest2").value = state.dest2; $("commute-max2").value = state.maxMin2; $("commute-max2").disabled = !state.dest2; $("commute-off").checked = !!state.off; $("commute-tol").checked = state.tol !== false;
   AVOID.forEach(v => { $("avoid-" + v[0]).checked = !!state.avoid[v[0]]; });
   $("f-bbeds").hidden = m !== "buy";
   $("fresh").textContent = $("fresh2").textContent = "Sold prices to September " + LATEST + " (the newest months are provisional: late registrations still arrive). Land Registry file of 27 November 2026. Map built " + new Date(META.built).toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"}) + ".";
@@ -1633,13 +1636,13 @@ function renderList(rows) {
   $("list-body").innerHTML = shown.map(r => {
     const a = r.a, c = chgOf(a), price = m === "rent" ? r.v : m === "buy" ? buyVal(a)[0] : a.now.A[0], nb = r.bad.length, t = tot.get(a);
     const head = nc && nb !== last ? '<tr><td colspan="3" style="border:0;padding:0"><h4>' + (nb === 0 ? "Meets everything" : nb === 1 ? "Misses one thing" : "Misses " + nb + " things") + "</h4></td></tr>" : ""; last = nb;
-    return head + '<tr class="num' + (r.fits ? "" : " out") + '"><td><button data-key="' + esc(a.key) + '">' + esc(a.name) + "</button>" + (state.level === "district" ? " <small>" + esc(a.b) + "</small>" : "") + (r.thin ? '<span class="low">small sample</span>' : "") + (nb ? '<span class="why">' + esc(r.bad.map(x => x.miss).join("; ")) + "</span>" : "") + "</td><td>" + (price ? gbp(price) : "–") + "</td><td>" + (PR ? (pr(a) ?? "–") : state.byCost ? (t ? gbp(t) : "–") : c == null ? "–" : '<i style="background:var(' + divToken(c) + ')"></i>' + signed(c)) + "</td></tr>";
+    return head + '<tr class="num' + (r.fits ? "" : " out") + '"><td><button data-key="' + esc(a.key) + '">' + esc(a.name) + "</button>" + (state.level === "district" ? " <small>" + esc(a.b) + "</small>" : "") + (r.thin ? '<span class="low">small sample</span>' : "") + (nb ? '<span class="why">' + esc(r.bad.map(x => x.miss).join("; ")) + "</span>" : "") + (r.crit.some(x => x.close) ? '<span class="why">' + esc(r.crit.filter(x => x.close).map(x => x.why).join("; ")) + "</span>" : "") + "</td><td>" + (price ? gbp(price) : "–") + "</td><td>" + (PR ? (pr(a) ?? "–") : state.byCost ? (t ? gbp(t) : "–") : c == null ? "–" : '<i style="background:var(' + divToken(c) + ')"></i>' + signed(c)) + "</td></tr>";
   }).join("");
   $("list-more").hidden = live.length <= SHOW;
   $("list-more").textContent = state.all ? "Show fewer" : "Show all " + live.length;
 }
 function findStar(id) { const lv = id[0] === "d" ? "district" : "borough"; return {lv, a: AREAS[lv].find(x => x.key === id.slice(2))}; }
-function shareURL() { const keep = {}; for (const k of ["mode", "base", "level", "buyMin", "buy", "type", "bbeds", "trend", "rentMin", "rent", "beds", "near", "q", "dest", "maxMin", "dest2", "maxMin2", "off", "avoid", "cost", "byCost", "byPrio", "duo", "mort", "sel", "star"]) keep[k] = state[k]; return location.origin + location.pathname + "?s=" + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(keep))))) + "#" + state.mode; }
+function shareURL() { const keep = {}; for (const k of ["mode", "base", "level", "buyMin", "buy", "type", "bbeds", "trend", "rentMin", "rent", "beds", "near", "q", "dest", "maxMin", "dest2", "maxMin2", "off", "avoid", "cost", "byCost", "byPrio", "tol", "duo", "mort", "sel", "star"]) keep[k] = state[k]; return location.origin + location.pathname + "?s=" + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(keep))))) + "#" + state.mode; }
 function renderShort() {
   const items = state.star.map(findStar).filter(x => x.a);
   const share = window.claude ? "" : '<p style="margin-top:14px"><button class="link" id="copy-link">Copy a link to this search</button><span class="copied" id="copied" aria-live="polite"></span></p>';
@@ -1791,7 +1794,7 @@ function start(saved) {
   const clamp = (v, n) => Math.min(Math.max(v | 0, 0), n - 1);
   state.buy = clamp(state.buy, BUY_STOPS.length); state.rent = clamp(state.rent, RENT_STOPS.length);
   state.buyMin = Math.min(clamp(state.buyMin, BUY_STOPS.length), state.buy); state.rentMin = Math.min(clamp(state.rentMin, RENT_STOPS.length), state.rent);
-  if (!TYPE_NAME[state.type]) state.type = "A"; if (!BED_NAME[state.beds]) state.beds = "2"; state.byPrio = !!state.byPrio && !state.byCost; if (!["borough", "district"].includes(state.level)) state.level = "borough";
+  if (!TYPE_NAME[state.type]) state.type = "A"; if (!BED_NAME[state.beds]) state.beds = "2"; state.byPrio = !!state.byPrio && !state.byCost; state.tol = state.tol !== false; if (!["borough", "district"].includes(state.level)) state.level = "borough";
   if (!["area", "list", "star", "about"].includes(state.tab)) state.tab = "area";
   if (!Array.isArray(state.star)) state.star = []; state.mort = {dep: 10, rate: 4.5, term: 25, ...(state.mort || {})};
   const okDest = d => HUB_NAME[d] || (typeof d === "string" && d.length > 1 && d[0] === "@");
@@ -1814,6 +1817,7 @@ function start(saved) {
   $("commute-max2").addEventListener("change", e => { state.maxMin2 = +e.target.value; render(); });
   $("commute-off").addEventListener("change", e => { state.off = e.target.checked; render(); });
   $("w-musts").innerHTML = MUSTS.map((m, i) => '<label><input type="checkbox" id="w-must-' + i + '">' + m[3] + "</label>").join("");
+  $("commute-tol").addEventListener("change", e => { state.tol = e.target.checked; render(); });
   wirePicker("commute-dest", d => { state.dest = d; if (!state.maxMin) state.maxMin = 40; render(); }); wirePicker("commute-dest2", d => { state.dest2 = d; if (!state.maxMin2) state.maxMin2 = 40; render(); });
   wirePicker("w-dest", () => { if ($("w-mins").value === "0") $("w-mins").value = "40"; wizSync(); render(); }); wirePicker("w-dest2", () => { if ($("w-mins2").value === "0") $("w-mins2").value = "40"; wizSync(); render(); });
   $("commute-dest").addEventListener("change", e => { if (e.target.value === "@") return; state.dest = e.target.value; if (state.dest && !state.maxMin) state.maxMin = 40; if (!state.dest) state.maxMin = 0; render(); });
