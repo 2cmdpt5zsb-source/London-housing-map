@@ -1,0 +1,37 @@
+// Automated checks of every cost formula in the page. Run: node tests/costs.js   (needs Playwright's Chromium)
+const { chromium } = require('playwright'), path = require('path');
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '#buy'); await p.waitForTimeout(1500);
+  const fails = await p.evaluate(() => {
+    const f = [], eq = (name, got, want, tol = 0.5) => { if (!(Math.abs(got - want) <= tol)) f.push(name + ": got " + got + ", expected " + want); };
+    state.intro = false; state.wiz = false; state.region = "london"; state.mode = "buy"; state.level = "district";
+    // Mortgage: standard repayment formula. £400,000, 10% deposit, 5%, 25 years = £2,104.52 a month
+    state.mort = {dep: 10, rate: 5, term: 25}; eq("mortgage", monthly(400000), 2104.52, 0.01);
+    state.mort.rate = 0; eq("mortgage at 0%", monthly(400000), 1200, 0.01); state.mort.rate = 5;
+    // Stamp duty, main home in England: 0% to £125k, 2% to £250k, 5% to £925k, 10% to £1.5m, 12% above
+    state.cost.ftb = false; eq("duty 125k", sdlt(125000), 0); eq("duty 250k", sdlt(250000), 2500); eq("duty 500k", sdlt(500000), 15000); eq("duty 1m", sdlt(1000000), 43750); eq("duty 2m", sdlt(2000000), 153750);
+    // First-time buyer relief: 0% to £300k, 5% to £500k; no relief above £500k
+    state.cost.ftb = true; eq("ftb 300k", sdlt(300000), 0); eq("ftb 450k", sdlt(450000), 7500); eq("ftb 600k", sdlt(600000), 20000); state.cost.ftb = false;
+    // Yearly travel hours: minutes each way x 2 x office days x weeks. 3 days x 46 weeks = 138 days (the Peterborough test case pattern)
+    eq("year hours", yearHours(92, {days: 3, weeks: 46}), 423); eq("year hours 34", yearHours(34, {days: 3, weeks: 46}), 156); if (yearHours(null, {days: 3, weeks: 46}) !== null) f.push("unknown journey must stay unknown");
+    // Cost per office day from a typed yearly ticket: £8,584 over 138 days = £62.20 (the Peterborough test case figure)
+    eq("per office day", Math.round(8584 / (3 * 46) * 100) / 100, 62.20, 0.001);
+    state.dest = "bank"; state.dest2 = "canary"; state.work = {days: 3, weeks: 46, fare: 8584}; state.work2 = {days: 2, weeks: 46, fare: null}; const yh = yearHTML(AREAS.district.find(x => x.key === "SE15"));
+    if (!yh.includes("£62.20 per office day")) f.push("typed fare should show £62.20 per office day"); if (!yh.includes("not known")) f.push("a blank fare must read not known"); if (!yh.includes("Who compromises")) f.push("two people should get a who-compromises line");
+    state.dest = ""; state.dest2 = "";
+    // Monthly total: sum of its parts; an unknown cost is listed as missing and never counted as zero
+    const a = AREAS.district.find(x => x.key === "SE15"); Object.assign(state.cost, {sc: null, gr: null, ins: null, mnt: null, other: 0, cards: 1, stay: 7});
+    let o = allIn(a); eq("total is sum", o.total, o.housing + o.tax + o.travel + o.energy + o.duty); if (o.missing.length !== 4) f.push("four unknown costs should be listed as missing, got " + o.missing.length);
+    eq("duty spread", o.duty, sdlt(o.price) / 84, 0.01); eq("housing is mortgage", o.housing, monthly(o.price), 0.01);
+    const base = o.total; Object.assign(state.cost, {sc: 2400, gr: 0, ins: 300, mnt: 1200, other: 50}); o = allIn(a);
+    eq("named costs added", o.total - base, 2400 / 12 + 0 + 300 / 12 + 1200 / 12 + 50, 0.01); if (o.missing.length) f.push("nothing should be missing once all four are entered (0 counts as known)");
+    state.mode = "rent"; o = allIn(a); if (o.own.length || o.duty) f.push("rent total must not include ownership costs or stamp duty"); eq("rent total", o.total, o.housing + o.tax + o.travel + o.energy + o.other, 0.01);
+    // Commute limit is strict: 60 means 60
+    state.mode = "buy"; state.dest = "bank"; state.maxMin = 30; state.how = "pt"; state.off = false; render();
+    for (const x of AREAS.district) { const t = tripMin(x, "bank"), c = criteria(x).find(c => c.k === "commute"); if (c.ok !== (t != null && t <= 30)) { f.push("strict limit broken at " + x.key + " (" + t + " min)"); break; } }
+    return f;
+  });
+  await b.close(); fails.push(...errs.map(e => "page error: " + e));
+  console.log(fails.length ? "FAILED\n" + fails.join("\n") : "All cost checks passed"); process.exit(fails.length ? 1 : 0);
+})();
