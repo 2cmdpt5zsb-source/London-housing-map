@@ -23,6 +23,7 @@ Its sources are listed in the app under About.
 | Council tax level and rises | MHCLG live tables on Council Tax, "Band D council tax figures 1993 onwards", sheet Area_CT | https://www.gov.uk/government/statistical-data-sets/live-tables-on-council-tax | Open Government Licence v3.0 | 2021-22, 2025-26 and 2026-27 | Area Band D including all precepts. 100 councils matched, none unmatched. |
 | Council emergency financial support | MHCLG, Exceptional Financial Support for local authorities, 2025-26 and 2026-27 pages | https://www.gov.uk/guidance/exceptional-financial-support-for-local-authorities-for-2026-27 | Open Government Licence v3.0 | Pages as updated 18 August 2026 | First amount listed for each year, agreed in principle. County councils are shown for their districts. |
 | Council, county and constituency of each postcode | Postcodes.io (ONS Postcode Directory) | https://postcodes.io/ | Open Government Licence v3.0 | Directory edition served on 28 December 2026 | Used to find the council most homes in a district pay to. |
+| Rents (commuter belt) | ONS Price Index of Private Rents, monthly price statistics, Table 1 | https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics | Open Government Licence v3.0 | November 2026 (published 16 December 2026) | Council-area averages by bedrooms. Shown for information, not ranked against London district rents. |
 
 ## Not loaded for the commuter belt
 
