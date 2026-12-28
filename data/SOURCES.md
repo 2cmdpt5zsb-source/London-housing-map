@@ -28,6 +28,7 @@ Its sources are listed in the app under About.
 | Schools (commuter belt) | Ofsted monthly management information, state-funded schools, latest inspections as at 31 August 2026 | https://www.gov.uk/government/statistical-data-sets/monthly-management-information-ofsteds-school-inspections-outcomes | Open Government Licence v3.0 | As at 31 August 2026 | Rating rule in tools/school_rating.py agrees with the map's London ratings for 2,690 of 2,740 schools. |
 | Supermarkets (commuter belt) | Food Standards Agency, Food Hygiene Rating Scheme, supermarkets/hypermarkets | https://ratings.food.gov.uk/open-data | Open Government Licence v3.0 | Downloaded 28 December 2026 | Large chains only, council by council. |
 | Stations (commuter belt) | NaPTAN, rail stations | https://naptan.api.dft.gov.uk/ | Open Government Licence v3.0 | Downloaded December 2026 | |
+| GP practices and pharmacies | NHS Organisation Data Service, ORD API (roles RO177 with RO76, and RO182), active organisations | https://directory.spineservices.nhs.uk/ORD/2-0-0/organisations | Open Government Licence v3.0 | Downloaded 28 December 2026 | 1,675 practices and 2,655 pharmacies, 2 without a usable postcode. Counted once per address. |
 
 ## Not loaded for the commuter belt
 
