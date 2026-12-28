@@ -24,11 +24,12 @@ Its sources are listed in the app under About.
 | Council emergency financial support | MHCLG, Exceptional Financial Support for local authorities, 2025-26 and 2026-27 pages | https://www.gov.uk/guidance/exceptional-financial-support-for-local-authorities-for-2026-27 | Open Government Licence v3.0 | Pages as updated 18 August 2026 | First amount listed for each year, agreed in principle. County councils are shown for their districts. |
 | Council, county and constituency of each postcode | Postcodes.io (ONS Postcode Directory) | https://postcodes.io/ | Open Government Licence v3.0 | Directory edition served on 28 December 2026 | Used to find the council most homes in a district pay to. |
 | Rents (commuter belt) | ONS Price Index of Private Rents, monthly price statistics, Table 1 | https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics | Open Government Licence v3.0 | November 2026 (published 16 December 2026) | Council-area averages by bedrooms. Shown for information, not ranked against London district rents. |
+| Recorded crime (commuter belt) | police.uk street-level crime archive, all forces | https://data.police.uk/data/archive/ | Open Government Licence v3.0 | November 2025 to October 2026 (archive 2026-10) | Every record except anti-social behaviour, by the LSOA police.uk assigns. London recomputed from the same archive as a check: rate 96.2 and typical neighbourhood 66.1 per 1,000, against 96.3 and 66.1 from the Met file. |
 
 ## Not loaded for the commuter belt
 
-Rents, season tickets, council tax, energy, crime, flood, air, noise, schools, nurseries, supermarkets, parks, bus stops.
-The app shows these as not available.
+Season tickets, energy, flood, air, noise, schools, supermarkets, parks, bus stops, home burglary, crime hotspots,
+cycling times. The app shows these as not available.
 
 ## Rebuilding
 
