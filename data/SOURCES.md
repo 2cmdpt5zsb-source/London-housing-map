@@ -29,6 +29,7 @@ Its sources are listed in the app under About.
 | Supermarkets (commuter belt) | Food Standards Agency, Food Hygiene Rating Scheme, supermarkets/hypermarkets | https://ratings.food.gov.uk/open-data | Open Government Licence v3.0 | Downloaded 28 December 2026 | Large chains only, council by council. |
 | Stations (commuter belt) | NaPTAN, rail stations | https://naptan.api.dft.gov.uk/ | Open Government Licence v3.0 | Downloaded December 2026 | |
 | GP practices and pharmacies | NHS Organisation Data Service, ORD API (roles RO177 with RO76, and RO182), active organisations | https://directory.spineservices.nhs.uk/ORD/2-0-0/organisations | Open Government Licence v3.0 | Downloaded 28 December 2026 | 1,675 practices and 2,655 pharmacies, 2 without a usable postcode. Counted once per address. |
+| 2024 general election results | UK Parliament Members API, constituency election results | https://members-api.parliament.uk/ | Open Parliament Licence v3.0 | General election of 4 July 2024 | 159 constituencies, all matched; candidate votes checked against turnout. Information only. |
 
 ## Not loaded for the commuter belt
 
