@@ -1,5 +1,11 @@
 # Change log
 
+## 28 December 2026, fourth update (awaiting approval)
+- Results open with "Your top 5", each with one plus and one minus in real figures.
+- When ranking by your priorities, each result says which priority it was strong on and where it lost most points.
+- Postcode report: the journey time from the exact postcode (looked up from TfL) beside the district figure, and recorded crime for the postcode's own neighbourhood in London.
+- Each commuter-belt result states what data it lacks compared with London.
+
 ## 28 December 2026, third update
 - Bedroom prices rebuilt with a better rule (houses are taken to have two living rooms). Checked borough by borough against the 2021 Census, homes in the wrong bedroom group fell from about 18 in 100 to about 6 in 100. Three- and four-bedroom estimates rose by about 12%.
 - Every bedroom price shows the range the middle half of sales fell in.
