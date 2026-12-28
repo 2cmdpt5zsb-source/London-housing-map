@@ -25,10 +25,13 @@ Its sources are listed in the app under About.
 | Council, county and constituency of each postcode | Postcodes.io (ONS Postcode Directory) | https://postcodes.io/ | Open Government Licence v3.0 | Directory edition served on 28 December 2026 | Used to find the council most homes in a district pay to. |
 | Rents (commuter belt) | ONS Price Index of Private Rents, monthly price statistics, Table 1 | https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics | Open Government Licence v3.0 | November 2026 (published 16 December 2026) | Council-area averages by bedrooms. Shown for information, not ranked against London district rents. |
 | Recorded crime (commuter belt) | police.uk street-level crime archive, all forces | https://data.police.uk/data/archive/ | Open Government Licence v3.0 | November 2025 to October 2026 (archive 2026-10) | Every record except anti-social behaviour, by the LSOA police.uk assigns. London recomputed from the same archive as a check: rate 96.2 and typical neighbourhood 66.1 per 1,000, against 96.3 and 66.1 from the Met file. |
+| Schools (commuter belt) | Ofsted monthly management information, state-funded schools, latest inspections as at 31 August 2026 | https://www.gov.uk/government/statistical-data-sets/monthly-management-information-ofsteds-school-inspections-outcomes | Open Government Licence v3.0 | As at 31 August 2026 | Rating rule in tools/school_rating.py agrees with the map's London ratings for 2,690 of 2,740 schools. |
+| Supermarkets (commuter belt) | Food Standards Agency, Food Hygiene Rating Scheme, supermarkets/hypermarkets | https://ratings.food.gov.uk/open-data | Open Government Licence v3.0 | Downloaded 28 December 2026 | Large chains only, council by council. |
+| Stations (commuter belt) | NaPTAN, rail stations | https://naptan.api.dft.gov.uk/ | Open Government Licence v3.0 | Downloaded December 2026 | |
 
 ## Not loaded for the commuter belt
 
-Season tickets, energy, flood, air, noise, schools, supermarkets, parks, bus stops, home burglary, crime hotspots,
+Season tickets, energy, flood, air, noise, parks, bus stops, nursery ratings, home burglary, crime hotspots,
 cycling times. The app shows these as not available.
 
 ## Rebuilding

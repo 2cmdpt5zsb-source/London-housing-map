@@ -16,6 +16,7 @@ def get(path, need=None):
         time.sleep(10)
     raise SystemExit("failed: " + path)
 index, centres_f, out_f = sys.argv[1:4]
+TYPES = (("S", 7840),) if "--supermarkets" in sys.argv else (("R", 1), ("P", 7843))   # --supermarkets: "Retailers - supermarkets/hypermarkets" only
 s = open(index, encoding="utf-8").read(); i = s.index("window.LHM_AREAS="); A, _ = json.JSONDecoder().raw_decode(s[s.index("{", i):])
 want = {b["name"] for b in A["boroughs"]} | {v["la"] for v in json.load(open(centres_f)).values()}
 ids = {a["Name"]: a["LocalAuthorityId"] for a in get("Authorities/basic")["authorities"]}
@@ -25,7 +26,7 @@ except FileNotFoundError: out = {}
 for n, w in enumerate(sorted(want), 1):
     if w in out: continue
     rows = []
-    for code, bt in (("R", 1), ("P", 7843)):
+    for code, bt in TYPES:
         page = 1
         while True:
             d = get(f"Establishments?localAuthorityId={ids[ALIAS.get(w, w)]}&businessTypeId={bt}&pageSize=5000&pageNumber={page}", "establishments")
