@@ -33,11 +33,14 @@ def update(d):
     key = "d:" + d["id"]; tt = d.get("tt") or {}; base = d.setdefault("tt1", dict(tt))       # tt1 keeps the single-Tuesday figures
     days = {k: [multi.get(f"{key}|{day}|{k}", "x") for day in ("20270113", "20270114")] for k in list(base)}
     if base and all("x" not in v for v in days.values()):
+        x = {}
         for k, v in days.items():
             vals = [base[k]] + [x for x in v if x is not None]; new = med(vals)
             if new != base[k]: moved.append((d["id"], k, base[k], v, new))
             tt[k] = new
+            if max(vals) > min(vals): x.setdefault(k, [min(vals), max(vals)])
         d["tt"] = tt; d["ttd"] = 3; done["days"] += 1
+        if x: d["ttx"] = x          # quickest and slowest of the three weekdays, kept only where they differ
     pts = {k: [multi.get(f"{key}|p{n}|{k}", "x") for n in range(4)] for k in HUBS if k in base}
     if pts and all("x" not in v for v in pts.values()):
         r = {}
