@@ -1021,7 +1021,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .spot a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
 .pfoot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
 .pfoot a{flex:1;text-align:center;text-decoration:none;background:var(--ink);color:#fff;border-radius:10px;padding:10px 8px;font-weight:600;font-size:13.5px}
-.pfoot a.alt{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.pfoot a.alt,.prow.alt a{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.pfoot.two{flex-direction:column;gap:6px}
+.prow{display:flex;gap:8px;align-items:center;align-self:stretch;width:100%}
+.prow span{flex:0 0 34%;font-size:12.5px;font-weight:600;line-height:1.2;text-align:left}
+.prow a{padding:8px 6px;white-space:nowrap}
+.cmp td a{color:var(--accent);font-weight:600;margin-left:8px}
 .list table{width:100%;border-collapse:collapse;font-size:14px}
 .list h3,.about h3{font-size:16px;margin:0 0 8px}
 .list th{font-size:12px;color:var(--muted);font-weight:500;text-align:right;padding:4px 0 6px;border-bottom:1px solid var(--line)}
@@ -1115,7 +1120,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
         <p><strong>Sold properties.</strong> HM Land Registry Price Paid Data: the 60 most recent sales in each postcode district since October 2025.</p>
         <p><strong>Ofsted outcomes.</strong> Inspections since November 2025 use report cards with no single overall grade, so "Good or better" here means every graded area at the expected standard or above, and "Top-rated" means Outstanding, or strong or exceptional for both curriculum and achievement.</p>
         <p><strong>How to read it.</strong> Every figure describes an area, not a property. Distances are straight lines, and "typical" is the middle value across a grid of points covering the area. Postcode district outlines are approximate (uk-postcode-polygons, from Wikipedia contributors); borough outlines are from OpenStreetMap contributors. Districts mostly outside Greater London are left out.</p>
-        <p><strong>Not included.</strong> Individual properties for sale or to let (no open listings feed exists; the buttons under each area open a matching search on Rightmove), exact bedroom counts for sale prices, routed walking times, how often trains run, gyms, independent schools, school catchment areas, childminders, and areas outside Greater London.</p>
+        <p><strong>Not included.</strong> Individual properties for sale or to let (no open listings feed exists; the buttons under each area and in your shortlist open a matching search on Rightmove or Zoopla), exact bedroom counts for sale prices, routed walking times, how often trains run, gyms, independent schools, school catchment areas, childminders, and areas outside Greater London.</p>
       </section>
     </div>
     <div class="pfoot" id="pfoot"></div>
@@ -1166,7 +1171,7 @@ const WEIGHTS = [[0, "Not important"], [1, "Nice to have"], [2, "Important"], [3
 const BBED_NAME = {1: "one-bedroom home", 2: "two-bedroom home", 3: "three-bedroom home", 4: "home with four or more bedrooms"};
 const HUB_NAME = Object.fromEntries(HUBS), MINS = [0, 20, 30, 40, 50, 60, 75, 90, 105, 120];
 const MUSTS = [["st", 800, "", "Station within 800 m"], ["sup", 800, "", "Supermarket within 800 m"], ["park", 400, "", "Park within 400 m"], ["pri", 800, "G", "Good primary school within 800 m"], ["sec", 1600, "G", "Good secondary school within 1 mile"], ["nur", 800, "G", "Good nursery within 800 m"]];
-const TYPE_LONG = {D: "Detached", S: "Semi-detached", T: "Terraced", F: "Flat"}, RM_TYPE = {F: "flat", T: "terraced", S: "semi-detached", D: "detached"};
+const TYPE_LONG = {D: "Detached", S: "Semi-detached", T: "Terraced", F: "Flat"}, RM_TYPE = {F: "flat", T: "terraced", S: "semi-detached", D: "detached"}, ZP_SUB = {T: "terraced", S: "semi_detached", D: "detached"};
 const LOW_RENTS = 30;   // fewer recorded rents than this and the figure is flagged as a small sample
 
 let state = {mode: "trend", base: "2020", level: "borough", buyMin: 0, buy: BUY_STOPS.indexOf(600000), type: "A", trend: "any", rentMin: 0, rent: RENT_STOPS.indexOf(2500), beds: "2", sel: "", pin: null,
@@ -1524,7 +1529,18 @@ function rmLink(a, isD, rent) {   // Rightmove search for the area, carrying the
   const slug = isD ? a.key : a.name.replace(/ /g, "-");
   if (rent) { const b = state.beds === "room" || state.beds === "any" ? "" : state.beds === "studio" ? "&minBedrooms=0&maxBedrooms=0" : "&minBedrooms=" + state.beds + (state.beds === "4" ? "" : "&maxBedrooms=" + state.beds);
     return "https://www.rightmove.co.uk/property-to-rent/" + encodeURIComponent(slug) + ".html?minPrice=" + RENT_STOPS[state.rentMin] + "&maxPrice=" + RENT_STOPS[state.rent] + b; }
-  return "https://www.rightmove.co.uk/property-for-sale/" + encodeURIComponent(slug) + ".html?minPrice=" + BUY_STOPS[state.buyMin] + "&maxPrice=" + BUY_STOPS[state.buy] + (state.type === "A" ? "" : "&propertyTypes=" + RM_TYPE[state.type]);
+  return "https://www.rightmove.co.uk/property-for-sale/" + encodeURIComponent(slug) + ".html?minPrice=" + BUY_STOPS[state.buyMin] + "&maxPrice=" + BUY_STOPS[state.buy] + (state.type === "A" ? "" : "&propertyTypes=" + RM_TYPE[state.type]) + (state.bbeds ? "&minBedrooms=" + state.bbeds + (state.bbeds === "4" ? "" : "&maxBedrooms=" + state.bbeds) : "");
+}
+// Zoopla search for a postcode district, carrying the same ranges. Districts only: Zoopla's names for whole boroughs follow no single pattern, so boroughs link to Rightmove alone.
+function zpLink(a, rent) {
+  const beds = b => b === "studio" ? "&beds_max=0" : /^[1-4]$/.test(b) ? "&beds_min=" + b + (b === "4" ? "" : "&beds_max=" + b) : "", k = a.key.toLowerCase();
+  if (rent) return "https://www.zoopla.co.uk/to-rent/property/" + k + "/?q=" + a.key + "&price_frequency=per_month&price_min=" + RENT_STOPS[state.rentMin] + "&price_max=" + RENT_STOPS[state.rent] + beds(state.beds);
+  return "https://www.zoopla.co.uk/for-sale/" + (state.type === "A" ? "property" : state.type === "F" ? "flats" : "houses") + "/" + k + "/?q=" + a.key + "&price_min=" + BUY_STOPS[state.buyMin] + "&price_max=" + BUY_STOPS[state.buy] + (ZP_SUB[state.type] ? "&property_sub_type=" + ZP_SUB[state.type] : "") + beds(state.bbeds);
+}
+// Links out to both sites for one area: used under an open area and in the shortlist.
+function outLinks(a, isD, rent) {
+  const l = (h, t) => '<a href="' + h + '" target="_blank" rel="noopener">' + t + " ↗</a>";
+  return l(rmLink(a, isD, rent), "Rightmove") + (isD ? l(zpLink(a, rent), "Zoopla") : "");
 }
 function monthly(price) { const m = state.mort, loan = price * (1 - m.dep / 100), r = m.rate / 1200, n = m.term * 12; return r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n; }
 function verdictHTML(row) {
@@ -1543,7 +1559,7 @@ function soldHTML(a) {
 }
 function renderDetail(rows) {
   const a = AREAS[state.level].find(x => x.key === state.sel);
-  if (!a) { $("detail").innerHTML = '<h2 class="long">Pick an area</h2><p class="where">Tap an area on the map, or a name in the results, to see its prices, rents and what is nearby.</p>' + (state.pin ? "<h3>At your pin</h3>" + spotHTML() : ""); $("pfoot").innerHTML = ""; return; }
+  if (!a) { $("detail").innerHTML = '<h2 class="long">Pick an area</h2><p class="where">Tap an area on the map, or a name in the results, to see its prices, rents and what is nearby.</p>' + (state.pin ? "<h3>At your pin</h3>" + spotHTML() : ""); $("pfoot").innerHTML = ""; $("pfoot").className = "pfoot"; return; }
   const m = state.mode, bLo = BUY_STOPS[state.buyMin], bHi = BUY_STOPS[state.buy], rLo = RENT_STOPS[state.rentMin], rHi = RENT_STOPS[state.rent], isD = state.level === "district";
   const row = rows && rows.find(r => r.a === a), sid = (isD ? "d:" : "b:") + a.key, starred = state.star.includes(sid);
   const ac = chgOf(a), chg = ac == null ? '<p class="note">Too few sales in one or both years to give a reliable change since ' + state.base + ".</p>" : '<div class="big num"><i style="background:var(' + divToken(ac) + ')"></i>' + signed(ac) + "<small>like-for-like price change since " + state.base + "</small></div>";
@@ -1600,7 +1616,8 @@ function renderDetail(rows) {
     + (isD ? "<h3>Recently sold in " + esc(a.name) + "</h3>" + soldHTML(a) : "")
     + "<h3>At your pin</h3>" + spotHTML();
   // Listings live on the property sites: these open a search there carrying the area and the current ranges.
-  $("pfoot").innerHTML = '<a href="' + rmLink(a, isD, false) + '" target="_blank" rel="noopener"' + (m === "rent" ? ' class="alt"' : "") + ">For sale in " + esc(a.label) + ' ↗</a><a href="' + rmLink(a, isD, true) + '" target="_blank" rel="noopener"' + (m === "rent" ? "" : ' class="alt"') + ">To rent in " + esc(a.label) + " ↗</a>";
+  $("pfoot").className = "pfoot" + (isD ? " two" : "");
+  $("pfoot").innerHTML = isD ? [false, true].map(r => '<div class="prow' + ((m === "rent") === r ? "" : " alt") + '"><span>' + (r ? "To rent" : "For sale") + " in " + esc(a.label) + "</span>" + outLinks(a, true, r) + "</div>").join("") : '<a href="' + rmLink(a, isD, false) + '" target="_blank" rel="noopener"' + (m === "rent" ? ' class="alt"' : "") + ">For sale in " + esc(a.label) + ' ↗</a><a href="' + rmLink(a, isD, true) + '" target="_blank" rel="noopener"' + (m === "rent" ? "" : ' class="alt"') + ">To rent in " + esc(a.label) + " ↗</a>";
 }
 function limitHTML(rows) {
   const nc = rows.length ? rows[0].crit.length : 0; RELAX = [];
@@ -1651,6 +1668,7 @@ function renderShort() {
   const critRow = items.map(({a}) => { const c = criteria(a), ok = c.filter(x => x.ok).length; return "<td class=\"num\">" + (c.length ? ok + " of " + c.length : "–") + "</td>"; }).join("");
   $("short").innerHTML = "<h3>Your shortlist</h3><p>Side by side on the figures that matter. Tap a name to open it.</p><div class=\"cmpwrap\"><table class=\"cmp\"><thead><tr><th></th>" + items.map(({a, lv}) => '<th><button class="open" data-open="' + (lv === "district" ? "d:" : "b:") + esc(a.key) + '" style="color:var(--accent);font-size:15px;font-weight:700;text-decoration:none">' + esc(a.label) + '</button><button data-unstar="' + (lv === "district" ? "d:" : "b:") + esc(a.key) + '">remove</button></th>').join("") + "</tr></thead><tbody>"
     + "<tr><td>Your criteria met</td>" + critRow + "</tr>"
+    + [false, true].map(r => "<tr><td>" + (r ? "Homes to rent" : "Homes for sale") + "</td>" + items.map(({a, lv}) => "<td>" + outLinks(a, lv === "district", r) + "</td>").join("") + "</tr>").join("")
     + "<tr><td>" + (state.bbeds ? "Estimated" : "Median") + " price, " + buyWhat() + "</td>" + val(a => buyVal(a)[0], gbp) + "</tr>"
     + "<tr><td>Price per m²</td>" + val(a => a.sqm && a.sqm.sqm[0], gbp) + "</tr>"
     + "<tr><td>All-in monthly cost</td>" + val(a => { const t = allIn(a); return t && t.total; }, gbp) + "</tr>"
@@ -1665,7 +1683,7 @@ function renderShort() {
     + "<tr><td>Station</td>" + val(a => a.am.st, metres) + "</tr><tr><td>Supermarket</td>" + val(a => a.am.sup, metres) + "</tr><tr><td>Park</td>" + val(a => a.am.park, metres) + "</tr>"
     + "<tr><td>Good primary</td>" + val(a => a.am.priG, metres) + "</tr><tr><td>Good secondary</td>" + val(a => a.am.secG, metres) + "</tr>"
     + "<tr><td>Council tax, Band D</td>" + val(a => a.tax && a.tax[3], v => gbp(v) + " a year") + "</tr>"
-    + "</tbody></table></div><p style=\"margin-top:10px\">Distances are typical straight-line distances across each area. The all-in cost uses the settings in an area’s true monthly cost section.</p>" + share;
+    + "</tbody></table></div><p style=\"margin-top:10px\">Distances are typical straight-line distances across each area. The all-in cost uses the settings in an area’s true monthly cost section. The links open a search on Rightmove or Zoopla with your price range, property type and bedrooms filled in; Zoopla links are for postcode districts only.</p>" + share;
 }
 function loadSales() {
   salesAsked = true;
