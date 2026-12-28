@@ -857,7 +857,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
       <div class="field"><span class="lab">A second person’s journey</span>
         <div class="two"><select id="w-dest2" aria-label="Second person's destination"></select><select id="w-mins2" aria-label="Longest second journey"></select></div>
         <input class="stpick" id="w-dest2-pick" list="stn-list" placeholder="Type a station name" aria-label="Station for the second journey" hidden>
-        <p class="hint">A time limit is strict: 60 min keeps only areas at 60 or under. Choose “Another station…” for any of 700 London stations.</p></div>
+        <p class="hint">A time limit is strict: 60 min keeps only areas at 60 or under. Areas a few minutes over are listed separately, marked with how far over they are. Choose “Another station…” for any of 700 London stations.</p></div>
       <div class="field"><span class="lab">Must have nearby</span><div class="checks" id="w-musts"></div></div>
       <div class="field"><span class="lab">Avoid</span><div class="checks" id="w-avoid"></div></div>
       <div class="field"><span class="lab">Show me</span>
@@ -938,7 +938,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
         <input class="stpick" id="commute-dest2-pick" list="stn-list" placeholder="Type a station name" aria-label="Station for the second journey" hidden>
         <p class="hint livenote" id="live-note" hidden></p><datalist id="stn-list"></datalist>
         <label class="how">Travelling by <select id="commute-how"><option value="pt">Public transport</option><option value="cycle">Cycling</option><option value="run">Running (estimate)</option></select></label>
-        <div class="checks"><label><input type="checkbox" id="commute-tol">Allow up to 10 minutes over the limit (60 min then allows up to 70)</label><label><input type="checkbox" id="commute-off">Use off-peak times (arriving 1 pm) instead of rush hour</label></div>
+        <div class="checks"><label><input type="checkbox" id="commute-off">Use off-peak times (arriving 1 pm) instead of rush hour</label></div>
         <p class="hint">Door to door by public transport from the middle of each area, on a weekday. The second row is for a second person; an area must suit both.</p>
       </div>
       <div class="field sect">
@@ -1263,8 +1263,9 @@ const bedLabel = a => { const k = a && state.beds === "any" ? rentOf(a)[2] : sta
 const buyWhat = () => state.bbeds ? (state.type === "A" ? BBED_NAME[state.bbeds] : ["", "one", "two", "three", "four-or-more"][state.bbeds] + "-bedroom " + TYPE_NAME[state.type]) : TYPE_NAME[state.type];
 const HAS_SF = [...(window.LHM_AREAS.districts || []), ...((window.LHM_BELT || {}).districts || [])].some(d => d.sf);
 const tripKey = d => d + (state.off ? "@off" : "");
-// A limit means the limit. Leeway is opt-in and is a flat 10 minutes (60 then allows up to 70).
-const LEEWAY = 10, tolOf = mx => state.tol === true ? LEEWAY : 0;
+// A limit means the limit: 60 minutes keeps only areas at 60 or under.
+const OVER_MAX = 10, tolOf = mx => 0;   // limits are strict; areas up to OVER_MAX minutes over are listed separately as near misses, never as matches
+const nearMiss = r => r.bad.length > 0 && r.bad.every(x => x.over != null && x.over <= OVER_MAX);
 // Any-station journeys: looked up from TfL in the visitor's browser the first time a station is picked, then kept on the device.
 let LIVE = {}, LIVEJOB = null, STN = null;
 try { LIVE = JSON.parse(localStorage.getItem("lhm-live-v1") || "{}") || {}; } catch (e) { LIVE = {}; }
@@ -1336,7 +1337,7 @@ function criteria(a) {
     out.push({k: "trend", label: "Prices " + (state.trend === "up" ? "rose" : "fell") + " since " + state.base, ok: c != null && (state.trend === "up" ? c > 0 : c < 0), why: c == null ? "too few sales to say" : signed(c) + " since " + state.base, miss: c == null ? "price change unknown" : "prices " + signed(c)}); }
   for (const [d, mx, k] of [[state.dest, state.maxMin, "commute"], [state.dest2, state.maxMin2, "commute2"]]) { if (!d || !mx) continue; const t = tripMin(a, d), wait = t == null && isStn(d) && !liveDone(d), none = state.how === "sf" ? (isStn(d) ? "step-free times are only loaded for the ten main destinations" : a.sf ? "no step-free journey found" : "step-free time not loaded") : state.how !== "pt" ? "no cycling route loaded for this" : wait ? "journey time still loading" : "no journey found";
     const tol = tolOf(mx);
-    out.push({k, label: (tol ? "About " : "Within ") + mx + " min to " + destName(d) + (tol ? " (up to " + (mx + tol) + ")" : ""), ok: t != null && t <= mx + tol, close: t != null && t > mx && t <= mx + tol, why: t == null ? none : t + " min " + (HOW_TXT[state.how] || (state.off ? "off-peak" : "at rush hour")) + (t > mx && t <= mx + tol ? ", " + (t - mx) + " over but within your leeway" : ""), miss: t == null ? none : t + " min to " + destShort(d)}); }
+    out.push({k, label: (tol ? "About " : "Within ") + mx + " min to " + destName(d) + (tol ? " (up to " + (mx + tol) + ")" : ""), ok: t != null && t <= mx + tol, close: t != null && t > mx && t <= mx + tol, why: t == null ? none : t + " min " + (HOW_TXT[state.how] || (state.off ? "off-peak" : "at rush hour")) + (t > mx && t <= mx + tol ? ", " + (t - mx) + " over but within your leeway" : ""), over: t != null && t > mx ? t - mx : null, miss: t == null ? none : (t - mx) + " min over: " + t + " min to " + destShort(d)}); }
   const e = a.env || {};
   if (state.avoid.crime) { const c = crimeVs(a); out.push({k: "crime", label: "Crime at or below London’s typical neighbourhood", ok: c != null && c <= 1, why: c != null ? vsTxt(c) + " London’s typical neighbourhood" : "no figure", miss: c != null ? "crime " + Math.round((c - 1) * 100) + "% above typical" : "no crime figure"}); }
   if (state.avoid.flood) { const f = e.flood, sh = f ? f[0] + f[1] : null; out.push({k: "flood", label: "Little river or sea flood risk", ok: sh != null && sh <= 10, why: sh == null ? "no figure" : sh + "% of the area in a flood zone", miss: sh == null ? "no flood figure" : sh + "% in a flood zone"}); }
@@ -1395,13 +1396,15 @@ function sdlt(p) {
   return t;
 }
 // Everything a month of living there costs: housing, council tax, travel, energy and, for buyers, stamp duty spread over the stay.
+const OWN = [["sc", "service charge"], ["gr", "ground rent"], ["ins", "buildings insurance"], ["mnt", "maintenance and repairs"]];   // yearly amounts the user types; blank means unknown, not zero
 function allIn(a) {
   const rentMode = state.mode === "rent", r = rentOf(a), price = rentMode ? null : buyVal(a)[0], housing = rentMode ? r[0] : (price ? monthly(price) : null);
   if (housing == null || a.cb) return null;   // commuter areas: season ticket, council tax and energy are not loaded, so no total is given
   const small = rentMode ? ["room", "studio", "1", "2"].includes(r[2]) : state.type === "F" || (state.type === "A" && !!state.bbeds && state.bbeds <= 2), big = rentMode ? !small : (state.bbeds ? state.bbeds >= 3 : "TSD".includes(state.type));
   const en = a.en ? (small && a.en.flat) || (big && a.en.house) || a.en.all : null;
   const o = {housing, tax: a.tax ? a.tax[3] / 12 : 0, travel: (TRAVELCARD[Math.min(a.zone || 0, 6)] || 0) * state.cost.cards, energy: en ? en[0] / 12 : 0, duty: rentMode ? 0 : sdlt(price) / (Math.max(1, state.cost.stay) * 12), price, rentMode, enOK: !!en};
-  o.other = Math.max(0, +state.cost.other || 0); o.total = o.housing + o.tax + o.travel + o.energy + o.duty + o.other; return o;
+  o.other = Math.max(0, +state.cost.other || 0); o.own = rentMode ? [] : OWN.map(([k, name]) => ({k, name, v: state.cost[k] == null ? null : state.cost[k] / 12})); o.missing = o.own.filter(x => x.v == null).map(x => x.name);
+  o.total = o.housing + o.tax + o.travel + o.energy + o.duty + o.other + o.own.reduce((n, x) => n + (x.v || 0), 0); return o;
 }
 const priceOf = a => state.mode === "rent" ? rentOf(a)[0] : buyVal(a)[0];
 // Constraint pricing: relax each requirement one step, recount, and report what it buys.
@@ -1489,7 +1492,7 @@ function render() {
   syncDest(); ensureLive();
   { const n = liveNote(); $("live-note").hidden = !n; $("live-note").textContent = n; }
   $("commute-dest").value = state.dest; $("commute-max").value = state.maxMin; $("commute-max").disabled = !state.dest;
-  $("commute-dest2").value = state.dest2; $("commute-max2").value = state.maxMin2; $("commute-max2").disabled = !state.dest2; $("commute-off").checked = !!state.off; $("commute-how").value = state.how; $("commute-off").disabled = state.how !== "pt"; $("commute-tol").checked = state.tol === true;
+  $("commute-dest2").value = state.dest2; $("commute-max2").value = state.maxMin2; $("commute-max2").disabled = !state.dest2; $("commute-off").checked = !!state.off; $("commute-how").value = state.how; $("commute-off").disabled = state.how !== "pt";
   AVOID.forEach(v => { $("avoid-" + v[0]).checked = !!state.avoid[v[0]]; });
   $("f-bbeds").hidden = m !== "buy";
   $("fresh").textContent = $("fresh2").textContent = "Sold prices to September " + LATEST + " (the newest months are provisional: late registrations still arrive). Land Registry file of 27 November 2026. Map built " + new Date(META.built).toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"}) + ".";
@@ -1653,6 +1656,7 @@ function renderDetail(rows) {
   const tax = a.tax, ai = allIn(a), zone = Math.min(a.zone || 0, 6), mny = v => gbp(v) + " a month";
   const opts = '<div class="costopts">' + (ai && !ai.rentMode ? '<label>Deposit %<input id="m-dep" type="number" inputmode="decimal" min="0" max="95" step="1" value="' + state.mort.dep + '"></label><label>Interest %<input id="m-rate" type="number" inputmode="decimal" min="0" max="15" step="0.1" value="' + state.mort.rate + '"></label><label>Mortgage years<input id="m-term" type="number" inputmode="numeric" min="5" max="40" step="1" value="' + state.mort.term + '"></label><label>Years you expect to stay<input id="m-stay" type="number" inputmode="numeric" min="1" max="40" step="1" value="' + state.cost.stay + '"></label>' : "")
     + '<label>Monthly Travelcards<select id="m-cards">' + [0, 1, 2].map(n => "<option value=\"" + n + "\"" + (n === state.cost.cards ? " selected" : "") + ">" + (n ? n + (n > 1 ? " people" : " person") : "None") + "</option>").join("") + "</select></label>"
+    + (ai && !ai.rentMode ? OWN.map(([k, name]) => "<label>" + name[0].toUpperCase() + name.slice(1) + ', £ a year<input data-own="' + k + '" type="number" inputmode="numeric" min="0" max="60000" step="50" placeholder="not known" value="' + (state.cost[k] == null ? "" : state.cost[k]) + '"></label>').join("") : "")
     + '<label>Other costs you know, £ a month<input id="m-other" type="number" inputmode="numeric" min="0" max="5000" step="10" value="' + (state.cost.other || 0) + '"></label>'
     + (ai && !ai.rentMode ? '<label class="ck"><input type="checkbox" id="m-ftb"' + (state.cost.ftb ? " checked" : "") + ">First-time buyer (stamp duty relief)</label>" : "") + "</div>";
   const cost = ai ? opts + '<table class="tbl"><tbody>'
@@ -1662,8 +1666,9 @@ function renderDetail(rows) {
     + (state.cost.cards && zone ? "<tr><td>Travelcard" + (state.cost.cards > 1 ? "s" : "") + "<small>zones 1 to " + Math.max(zone, 2) + (state.cost.cards > 1 ? ", two people" : "") + '</small></td><td class="num">' + mny(ai.travel) + "</td></tr>" : "")
     + (ai.enOK ? "<tr><td>Energy<small>estimate from energy certificates</small></td><td class=\"num\">" + mny(ai.energy) + "</td></tr>" : "")
     + (!ai.rentMode ? "<tr><td>Stamp duty<small>" + gbp(sdlt(ai.price)) + " spread over " + state.cost.stay + (state.cost.stay === 1 ? " year" : " years") + '</small></td><td class="num">' + mny(ai.duty) + "</td></tr>" : "")
+    + ai.own.map(x => "<tr><td>" + x.name[0].toUpperCase() + x.name.slice(1) + "<small>" + (x.v == null ? "not known: left out of the total" : "the yearly figure you entered") + '</small></td><td class="num">' + (x.v == null ? "not known" : mny(x.v)) + "</td></tr>").join("")
     + (ai.other ? '<tr><td>Other costs<small>the figure you entered</small></td><td class="num">' + mny(ai.other) + "</td></tr>" : "")
-    + '<tr class="total"><td>' + (ai.other ? "Total with your other costs" : "Partial total") + '</td><td class="num">' + mny(ai.total) + '</td></tr></tbody></table><p class="note"><b>This is not the full cost of living here.</b> ' + (ai.other ? "Beyond the figure you entered, it" : "It") + " leaves out " + (ai.rentMode ? "contents insurance, water, broadband and moving costs" : "service charge, ground rent, buildings insurance, repairs, water, broadband, and legal, survey and mortgage fees. Service charge and ground rent matter most for leasehold flats, where they often run to £150 to £400 a month or more, so a flat can look cheaper here than it is") + ". Put any you know in “Other costs you know” to add them to every area. " + (ai.rentMode ? "" : "The mortgage is a repayment loan at the rate you enter, not a mortgage offer. ") + "Energy is heating, hot water and lighting modelled from the area's typical energy rating and floor area at the January 2027 price cap, plus standing charges; it leaves out appliances. Council tax in this borough runs from " + (tax ? gbp(tax[0]) + " a year (Band A) to " + gbp(tax[7]) + " (Band H)." : "") + "</p>"
+    + '<tr class="total"><td>' + (ai.rentMode || ai.missing.length ? "Partial total" : "Total of the items above") + (ai.missing.length ? "<small>missing: " + ai.missing.join(", ") + "</small>" : "") + '</td><td class="num">' + mny(ai.total) + '</td></tr></tbody></table><p class="note"><b>This is not the full cost of living here.</b> ' + "It leaves out " + (ai.rentMode ? "contents insurance, water, broadband and moving costs" : (ai.missing.length ? ai.missing.join(", ") + " (not entered, so not counted: they are unknown, not zero), and " : "") + "water, broadband, and legal, survey and mortgage fees. Service charge and ground rent matter most for leasehold flats, where they can add hundreds of pounds a month, so a flat can look cheaper here than it is. Enter a yearly figure in the boxes above for any you know; enter 0 for one that does not apply, such as ground rent on a freehold house") + ". " + (ai.rentMode ? "" : "The mortgage is a repayment loan at the rate you enter, not a mortgage offer. ") + "Energy is heating, hot water and lighting modelled from the area's typical energy rating and floor area at the January 2027 price cap, plus standing charges; it leaves out appliances. Council tax in this borough runs from " + (tax ? gbp(tax[0]) + " a year (Band A) to " + gbp(tax[7]) + " (Band H)." : "") + "</p>"
     : '<p class="note" style="margin-top:0">' + (a.cb ? "Not available for commuter areas yet: the season ticket, council tax and energy figures it needs are not loaded." : "Too few sales of this kind, or no rent figure, to work out a monthly cost here.") + "</p>";
   const dz = DUO && DUO.get(a), duoLine = dz ? '<div class="duoline"><b>Two-person score:</b> person one ' + (dz.a ?? "–") + ", person two " + (dz.b ?? "–") + (dz.who >= 0 && dz.give ? ". Person " + (dz.who ? "two" : "one") + " gives up more here, mostly on “" + dz.give.toLowerCase() + "”." : dz.a != null && dz.b != null ? ". Evenly matched." : "") + "</div>" : "";
   if (isD && !SALES && !salesAsked) loadSales();
@@ -1710,7 +1715,7 @@ function renderList(rows) {
   const by = state.byPrio ? "2" : state.byCost ? "1" : "0", fitN = rows.filter(r => r.fits).length;
   $("rankby").hidden = !!DUO; $("rankby").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.by === by));
   $("rsumm").textContent = nc ? fitN + " of " + rows.length + " " + levelWord(rows.length) + " match" : rows.length + " " + levelWord(rows.length) + ", no requirements set";
-  $("empty").innerHTML = nc && !fitN ? '<div class="empty"><b>No ' + levelWord(2) + " meet " + (nc === 1 ? "your requirement" : "all " + nc + " of your requirements") + ".</b> The closest are listed below with what each one misses. Remove a tag above, or use a suggestion under “What is limiting your search”." + (LIVEJOB ? " Journey times are still loading, so this may change." : "") + "</div>" : "";
+  $("empty").innerHTML = nc && !fitN ? '<div class="empty"><b>No ' + levelWord(2) + " meet " + (nc === 1 ? "your requirement" : "all " + nc + " of your requirements") + ".</b> The closest are listed below with what each one misses, starting with any that are only just over your journey time limit. Remove a tag above, or use a suggestion under “What is limiting your search”." + (LIVEJOB ? " Journey times are still loading, so this may change." : "") + "</div>" : "";
   if (DUO) {
     const live = rows.filter(r => r.duo && r.duo.joint != null).sort((x, y) => y.duo.joint - x.duo.joint), shown = state.all ? live : live.slice(0, SHOW);
     $("list-title").textContent = what + ", best compromise first";
@@ -1720,8 +1725,9 @@ function renderList(rows) {
     $("list-more").hidden = live.length <= SHOW; $("list-more").textContent = state.all ? "Show fewer" : "Show all " + live.length; return;
   }
   const live = rows.filter(r => r.v != null), tot = new Map(state.byCost ? live.map(r => [r.a, (allIn(r.a) || {}).total]) : []), PR = state.byPrio ? duoScores(rows) : null, pr = a => { const d = PR && PR.get(a); return d && d.a != null ? d.a : null; };
+  const grp = r => r.bad.length === 0 ? 0 : nearMiss(r) ? .5 : r.bad.length, over = r => r.bad.reduce((n, x) => n + (x.over || 0), 0);
   // London and commuter areas are never mixed in one ranking: fewer things are measured outside London, so each is ranked in its own block.
-  live.sort((a, c) => (BOTH() ? (a.a.cb ? 1 : 0) - (c.a.cb ? 1 : 0) : 0) || (a.bad.length - c.bad.length) || (PR ? (pr(c.a) ?? -1) - (pr(a.a) ?? -1) : state.byCost ? (tot.get(a.a) ?? 1e12) - (tot.get(c.a) ?? 1e12) : m === "trend" ? c.v - a.v : a.v - c.v));
+  live.sort((a, c) => (BOTH() ? (a.a.cb ? 1 : 0) - (c.a.cb ? 1 : 0) : 0) || (grp(a) - grp(c)) || (grp(a) === .5 ? over(a) - over(c) : 0) || (PR ? (pr(c.a) ?? -1) - (pr(a.a) ?? -1) : state.byCost ? (tot.get(a.a) ?? 1e12) - (tot.get(c.a) ?? 1e12) : m === "trend" ? c.v - a.v : a.v - c.v));
   const shown = state.all ? live : live.slice(0, SHOW);
   $("list-title").textContent = what + (PR ? ", best for your priorities first" : state.byCost ? ", lowest main monthly costs first" : nc ? ", best match first" : m === "trend" ? ", biggest rise first" : ", cheapest first");
   $("bed-warn").hidden = !(state.mode === "buy" && state.bbeds);
@@ -1731,7 +1737,7 @@ function renderList(rows) {
   $("list-body").innerHTML = shown.map(r => {
     const a = r.a, c = chgOf(a), price = m === "rent" ? r.v : m === "buy" ? buyVal(a)[0] : a.now.A[0], nb = r.bad.length, t = tot.get(a);
     const block = BOTH() && !!a.cb !== lastCb ? '<tr><td colspan="3" style="border:0;padding:0"><h4 class="blk">' + (a.cb ? "Commuter belt, ranked separately" : "London") + "</h4>" + (a.cb ? '<p class="note" style="margin:0 0 4px">Fewer things are measured outside London (no monthly cost, flood, noise or parks; rents are council-area averages), so these are not ranked against London areas.</p>' : "") + "</td></tr>" : ""; if (BOTH() && !!a.cb !== lastCb) { lastCb = !!a.cb; last = -1; }
-    const head = (nc && nb !== last) ? block + '<tr><td colspan="3" style="border:0;padding:0"><h4>' + (nb === 0 ? "Meets everything" : nb === 1 ? "Misses one thing" : "Misses " + nb + " things") + "</h4></td></tr>" : block; last = nb;
+    const g = grp(r), head = (nc && g !== last) ? block + '<tr><td colspan="3" style="border:0;padding:0"><h4>' + (g === 0 ? "Meets everything" : g === .5 ? "Just over your time limit" : nb === 1 ? "Misses one thing" : "Misses " + nb + " things") + "</h4>" + (g === .5 ? '<p class="note" style="margin:0 0 4px">These meet everything else but are up to ' + OVER_MAX + " minutes over your journey limit. They are not counted as matches.</p>" : "") + "</td></tr>" : block; last = g;
     return head + '<tr class="num' + (r.fits ? "" : " out") + '"><td><button data-key="' + esc(a.key) + '">' + esc(a.name) + "</button>" + (state.level === "district" ? " <small>" + esc(a.b) + "</small>" : "") + (r.thin ? '<span class="low">small sample</span>' : "") + (nb ? '<span class="why">' + esc(r.bad.map(x => x.miss).join("; ")) + "</span>" : "") + (r.crit.some(x => x.close) ? '<span class="why">' + esc(r.crit.filter(x => x.close).map(x => x.why).join("; ")) + "</span>" : "") + (PR ? full(PR.get(a)) : "") + "</td><td>" + (price ? gbp(price) : "–") + "</td><td>" + (PR ? (pr(a) ?? "–") : state.byCost ? (t ? gbp(t) : "–") : c == null ? "–" : '<i style="background:var(' + divToken(c) + ')"></i>' + signed(c)) + "</td></tr>";
   }).join("");
   $("list-more").hidden = live.length <= SHOW;
@@ -1767,12 +1773,20 @@ function voteHTML(a, isD) {
     + '<p class="note">General election, 4 July 2024, for the Westminster ' + (list.length > 1 ? "constituencies" : "constituency") + " most homes here fall in; the five largest parties by votes are shown. Later by-elections and council elections are not included. Shown for information only and not used in any score, filter or ranking. Source: UK Parliament.</p>";
 }
 // The area panel is long, so each section folds. The headline sections start open; the rest open on a tap and stay as the reader left them.
-const FOLD_OPEN = /^(Trade-offs|How the score|Postcode districts|Towns|Median sold price by type|Median monthly rent|Journeys|Compare|Typical distance|At your pin|Postcode report)/, FOLD = {};
-{ const plain = renderDetail; renderDetail = function (rows) { plain(rows); const a = AREAS[state.level].find(x => x.key === state.sel), first = a && [...$("detail").children].find(c => c.tagName === "H3"); if (first) first.insertAdjacentHTML("beforebegin", tradeHTML(a, rows)); scoreWhy(rows); foldDetail(); }; }
+const FOLD_OPEN = /^(Your travel over a year|Trade-offs|How the score|Postcode districts|Towns|Median sold price by type|Median monthly rent|Journeys|Compare|Typical distance|At your pin|Postcode report)/, FOLD = {};
+{ const plain = renderDetail; renderDetail = function (rows) { plain(rows); const a = AREAS[state.level].find(x => x.key === state.sel), first = a && [...$("detail").children].find(c => c.tagName === "H3"); if (first) first.insertAdjacentHTML("beforebegin", "<h3>Your travel over a year</h3>" + yearHTML(a) + tradeHTML(a, rows)); scoreWhy(rows); foldDetail(); }; }
 // Opens a score up: for each thing that matters, this area's real figure, how it scores, its weight and the points it adds.
 const SCORE_FMT = {commute: v => v + " min", cost: v => gbp(Math.round(v)) + " a month", schools: v => metres(v) + " to good schools", green: v => metres(v) + " to a park", safety: v => vsTxt(v) + " typical crime", quiet: v => v + "% near loud roads", station: v => metres(v) + " to a station"};
 // Trade-offs in plain words: what you would gain and give up by choosing a different area instead of this one.
 // Uses only figures already on the map, and only compares like with like (London with London, commuter belt with commuter belt).
+// Yearly travel for each person: door-to-door minutes × 2 × office days × weeks worked.
+const yearHours = (t, w) => t == null ? null : Math.round(t * 2 * w.days * w.weeks / 60);
+function yearHTML(a) {
+  const ppl = [[state.dest, state.work, "work", "Person one"], [state.dest2, state.work2, "work2", "Person two"]].filter(p => p[0]);
+  if (!ppl.length) return '<p class="note">Choose where you travel to in Filters to see your yearly travel time here.</p>';
+  const sel = (attr, id, v, opts) => "<select data-" + attr + '="' + id + '" aria-label="' + (id === "days" ? "Office days a week" : "Weeks worked a year") + '">' + opts.map(o => "<option" + (o === v ? " selected" : "") + ">" + o + "</option>").join("") + "</select>";
+  return '<table class="tbl"><tbody>' + ppl.map(([d, w, attr, who]) => { const t = tripMin(a, d), h = yearHours(t, w); return "<tr><td>" + (ppl.length > 1 || state.dest2 ? who + ", to " : "To ") + esc(destShort(d)) + "<small>" + sel(attr, "days", w.days, [1, 2, 3, 4, 5]) + " office days a week, " + sel(attr, "weeks", w.weeks, [40, 42, 44, 46, 48]) + ' weeks a year</small></td><td class="num wrap">' + (h == null ? "no journey time" : h + " hours a year<small>" + t + " min each way × 2 × " + (w.days * w.weeks) + " days</small>") + "</td></tr>"; }).join("") + '</tbody></table><p class="note">Door to door from the middle of the area, ' + (HOW_TXT[state.how] || (state.off ? "off-peak" : "at rush hour")) + ". Ticket costs are not shown yet: they need an authorised fares source, so no cost per office day is given rather than a guess. Your working pattern stays on this device.</p>";
+}
 function tradeHTML(a, rows) {
   if (state.mode === "trend" || !rows) return ""; const p = priceOf(a), dest = state.dest || "bank", t = tripMin(a, dest), c = crimeVs(a); if (p == null) return "";
   const rent = state.mode === "rent", per = v => rent ? v : monthly(v), pool = rows.filter(r => r.fits && !r.thin).map(r => r.a).filter(x => x !== a && !!x.cb === !!a.cb).map(x => ({x, p: priceOf(x), t: tripMin(x, dest), c: crimeVs(x)})).filter(o => o.p != null);
@@ -2042,14 +2056,14 @@ function start(saved) {
   const clamp = (v, n) => Math.min(Math.max(v | 0, 0), n - 1);
   state.buy = clamp(state.buy, BUY_STOPS.length); state.rent = clamp(state.rent, RENT_STOPS.length);
   state.buyMin = Math.min(clamp(state.buyMin, BUY_STOPS.length), state.buy); state.rentMin = Math.min(clamp(state.rentMin, RENT_STOPS.length), state.rent);
-  if (!TYPE_NAME[state.type]) state.type = "A"; if (!BED_NAME[state.beds]) state.beds = "2"; state.byPrio = !!state.byPrio && !state.byCost; state.tol = state.tol === true && state.tolv === 2; if (!["borough", "district"].includes(state.level)) state.level = "borough"; if (!["london", "belt", "both"].includes(state.region)) state.region = "london"; state.pcMsg = ""; if (!["pt", "cycle", "run"].concat(HAS_SF ? ["sf"] : []).includes(state.how)) state.how = "pt"; if (typeof state.home !== "string") state.home = ""; state.work = {days: 3, weeks: 46, ...(state.work || {})};
+  if (!TYPE_NAME[state.type]) state.type = "A"; if (!BED_NAME[state.beds]) state.beds = "2"; state.byPrio = !!state.byPrio && !state.byCost; state.tol = false; if (!["borough", "district"].includes(state.level)) state.level = "borough"; if (!["london", "belt", "both"].includes(state.region)) state.region = "london"; state.pcMsg = ""; if (!["pt", "cycle", "run"].concat(HAS_SF ? ["sf"] : []).includes(state.how)) state.how = "pt"; if (typeof state.home !== "string") state.home = ""; state.work = {days: 3, weeks: 46, ...(state.work || {})}; state.work2 = {days: 3, weeks: 46, ...(state.work2 || {})}; for (const w of [state.work, state.work2]) { if (![1, 2, 3, 4, 5].includes(w.days)) w.days = 3; if (!(w.weeks >= 30 && w.weeks <= 52)) w.weeks = 46; };
   if (!["area", "list", "star", "about"].includes(state.tab)) state.tab = "area";
   if (!Array.isArray(state.star)) state.star = []; state.mort = {dep: 10, rate: 4.5, term: 25, ...(state.mort || {})};
   const okDest = d => HUB_NAME[d] || (typeof d === "string" && d.length > 1 && d[0] === "@");
   if (!okDest(state.dest)) state.dest = ""; if (!MINS.includes(state.maxMin)) state.maxMin = 0;
   if (!okDest(state.dest2)) state.dest2 = ""; if (!MINS.includes(state.maxMin2)) state.maxMin2 = 0; state.off = !!state.off;
   { const dw = {commute: 2, cost: 2, schools: 0, green: 1, safety: 1, quiet: 1, station: 1}, d = state.duo || {}, w = Array.isArray(d.w) ? d.w : []; state.duo = {on: !!d.on, w: [0, 1].map(i => ({...dw, ...(w[i] || {})}))}; }
-  state.cost = {stay: 7, ftb: false, cards: 1, other: 0, ...(state.cost || {})}; state.cost.other = Math.min(Math.max(+state.cost.other || 0, 0), 5000); if (![0, 1, 2].includes(state.cost.cards)) state.cost.cards = 1; state.byCost = !!state.byCost;
+  state.cost = {stay: 7, ftb: false, cards: 1, other: 0, ...(state.cost || {})}; state.cost.other = Math.min(Math.max(+state.cost.other || 0, 0), 5000); for (const k of ["sc", "gr", "ins", "mnt"]) state.cost[k] = state.cost[k] == null || !isFinite(+state.cost[k]) ? null : Math.min(Math.max(Math.round(+state.cost[k]), 0), 60000); if (![0, 1, 2].includes(state.cost.cards)) state.cost.cards = 1; state.byCost = !!state.byCost;
   if (!BBED_NAME[state.bbeds]) state.bbeds = ""; state.avoid = {crime: false, flood: false, noise: false, ...(state.avoid || {})};
   state.wiz = !!state.intro; if (state.wiz && matchMedia("(max-width:720px)").matches) state.min = true; if (!BASES.includes(state.base)) state.base = "2020";
   if (matchMedia("(max-width:720px)").matches) state.filters = false;
@@ -2067,7 +2081,7 @@ function start(saved) {
   if (HAS_SF) $("commute-how").insertAdjacentHTML("beforeend", '<option value="sf">Public transport, step-free only</option>');
   $("commute-how").addEventListener("change", e => { state.how = e.target.value; render(); });
   $("w-musts").innerHTML = MUSTS.map((m, i) => '<label><input type="checkbox" id="w-must-' + i + '">' + m[3] + "</label>").join("");
-  $("commute-tol").addEventListener("change", e => { state.tol = e.target.checked; state.tolv = 2; render(); });
+
   wirePicker("commute-dest", d => { state.dest = d; if (!state.maxMin) state.maxMin = 40; render(); }); wirePicker("commute-dest2", d => { state.dest2 = d; if (!state.maxMin2) state.maxMin2 = 40; render(); });
   wirePicker("w-dest", () => { if ($("w-mins").value === "0") $("w-mins").value = "40"; wizSync(); render(); }); wirePicker("w-dest2", () => { if ($("w-mins2").value === "0") $("w-mins2").value = "40"; wizSync(); render(); });
   $("commute-dest").addEventListener("change", e => { if (e.target.value === "@") return; state.dest = e.target.value; if (state.dest && !state.maxMin) state.maxMin = 40; if (!state.dest) state.maxMin = 0; render(); });
@@ -2100,7 +2114,8 @@ function start(saved) {
   $("detail").addEventListener("click", e => { const d = e.target.closest("[data-drill]"), u = e.target.closest("[data-up]"); if (d) drill(d.dataset.drill); else if (u) climb(u.dataset.up);
     else if (e.target.closest("#home-btn")) { const id = (state.level === "district" ? "d:" : "b:") + state.sel; state.home = state.home === id ? "" : id; render(); }
     else if (e.target.closest("#star-btn")) { const id = (state.level === "district" ? "d:" : "b:") + state.sel, i = state.star.indexOf(id); if (i >= 0) state.star.splice(i, 1); else { if (state.star.length >= 6) state.star.shift(); state.star.push(id); } render(); } });
-  $("detail").addEventListener("change", e => { if (e.target.dataset.work) { state.work[e.target.dataset.work] = +e.target.value; render(); return; } const t = e.target;
+  $("detail").addEventListener("change", e => { if (e.target.dataset.work) { state.work[e.target.dataset.work] = +e.target.value; render(); return; } if (e.target.dataset.work2) { state.work2[e.target.dataset.work2] = +e.target.value; render(); return; } const t = e.target;
+    if (t.dataset.own) { const v = parseFloat(t.value); state.cost[t.dataset.own] = t.value.trim() === "" || !isFinite(v) ? null : Math.min(Math.max(Math.round(v), 0), 60000); render(); return; }
     if (t.id === "m-other") { const v = parseFloat(t.value); state.cost.other = isFinite(v) ? Math.min(Math.max(Math.round(v), 0), 5000) : 0; render(); return; }
     if (t.id === "m-ftb") { state.cost.ftb = t.checked; render(); return; }
     if (t.id === "m-cards") { state.cost.cards = +t.value; render(); return; }
