@@ -24,7 +24,7 @@ def ask(frm, to, when):
         if code == "200":
             js = json.loads(body).get("journeys", [])
             return min((j["duration"] for j in js), default=None), "ok"
-        if code == "404": return None, "none"          # TfL found no route, or cannot place the point
+        if code in ("404", "300"): return None, "none"   # TfL found no route, cannot place the point, or does not know the station
         time.sleep(20 if code == "429" else 5)
     return None, "error"
 
@@ -39,7 +39,11 @@ def main(centres_f, naptan_f, stations_f, out_f):
     except FileNotFoundError: out = {}
     def one(oc):
         c = centres[oc]["c"]; rec = out.get(oc) or {"tt": {}}
-        near = min(rail, key=lambda s: math.hypot((s[1] - c[0]) * 111.2, (s[2] - c[1]) * 69.2))
+        km = lambda s: math.hypot((s[1] - c[0]) * 111.2, (s[2] - c[1]) * 69.2)
+        near = min(rail, key=km)
+        if rec.get("from_station") or ask(f"{c[0]},{c[1]}", hubs["waterloo"], "0845")[1] == "none":
+            # planning from the station: use the nearest one TfL's planner recognises
+            near = next((s for s in sorted(rail, key=km)[:5] if ask("910G" + s[3][4:], hubs["waterloo"], "0845")[1] == "ok"), near)
         rec["station"] = [near[0].replace(" Rail Station", ""), round(math.hypot((near[1] - c[0]) * 111.2, (near[2] - c[1]) * 69.2), 1)]
         for k, to in hubs.items():
             for suffix, when in (("", "0845"), ("@off", "1300")):
