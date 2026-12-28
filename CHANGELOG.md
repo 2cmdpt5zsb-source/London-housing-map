@@ -1,6 +1,13 @@
 # Change log
 
-## 28 December 2026 (awaiting approval)
+## 28 December 2026, third update (awaiting approval)
+- Bedroom prices rebuilt with a better rule (houses are taken to have two living rooms). Checked borough by borough against the 2021 Census, homes in the wrong bedroom group fell from about 18 in 100 to about 6 in 100. Three- and four-bedroom estimates rose by about 12%.
+- Every bedroom price shows the range the middle half of sales fell in.
+- New: prices by floor-area band for flats and houses, which are measured rather than estimated.
+- Results list shows the number of sales or lettings, the range and the data period beside each price.
+- Check a property compares with homes of the same floor area, and a mislabelled price-per-m² range is corrected.
+
+## 28 December 2026, second release
 - Commute limits are strict: 60 minutes means 60. Areas up to 10 minutes over are listed separately as "Just over your time limit" and are never counted as matches. The optional leeway tick box is removed.
 - Office days a week and weeks a year for each of two people, with travel hours a year.
 - Monthly cost: service charge, ground rent, buildings insurance and maintenance each have their own box. A blank box is "not known"; the total is then labelled partial and names what is missing.
