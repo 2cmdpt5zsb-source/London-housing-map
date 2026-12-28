@@ -1,6 +1,6 @@
 # Change log
 
-## 28 December 2026, fourth update (awaiting approval)
+## 28 December 2026, fourth update
 - Results open with "Your top 5", each with one plus and one minus in real figures.
 - When ranking by your priorities, each result says which priority it was strong on and where it lost most points.
 - Postcode report: the journey time from the exact postcode (looked up from TfL) beside the district figure, and recorded crime for the postcode's own neighbourhood in London.
