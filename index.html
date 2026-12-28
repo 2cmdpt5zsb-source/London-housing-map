@@ -1773,16 +1773,16 @@ const SCORE_FMT = {commute: v => v + " min", cost: v => gbp(Math.round(v)) + " a
 function tradeHTML(a, rows) {
   if (state.mode === "trend" || !rows) return ""; const p = priceOf(a), dest = state.dest || "bank", t = tripMin(a, dest), c = crimeVs(a); if (p == null) return "";
   const rent = state.mode === "rent", per = v => rent ? v : monthly(v), pool = rows.filter(r => r.fits && !r.thin).map(r => r.a).filter(x => x !== a && !!x.cb === !!a.cb).map(x => ({x, p: priceOf(x), t: tripMin(x, dest), c: crimeVs(x)})).filter(o => o.p != null);
-  const money = d => gbp(Math.round(Math.abs(per(d)) / 10) * 10) + " a month " + (rent ? "" : "on the mortgage "), where = " to " + esc(destShort(dest)), out = [], used = new Set();
+  const money = d => gbp(Math.round(Math.abs(per(d)) / 10) * 10) + " a month " + (rent ? "" : "on the mortgage "), where = " to " + esc(destShort(dest)), cost = d => Math.abs(per(d)) < 15 ? "for about the same monthly cost" : "for about " + money(d) + (d > 0 ? "more" : "less"), out = [], used = new Set();
   const say = (o, text) => { if (!o || used.has(o.x)) return; used.add(o.x); out.push('<li><button class="link" data-go="' + esc(o.x.key) + '">' + esc(o.x.name) + "</button>: " + text + "</li>"); };
   if (t != null) {
     const cheaper = pool.filter(o => o.t != null && o.t <= t + 15 && o.p <= p * .95).sort((m, n) => m.p - n.p)[0];
     if (cheaper) say(cheaper, "about " + money(p - cheaper.p) + "less" + (rent ? "" : " (" + short(p - cheaper.p) + " off the price)") + ", for " + (cheaper.t > t ? (cheaper.t - t) + " min longer" : cheaper.t < t ? (t - cheaper.t) + " min shorter" : "the same journey") + where + ".");
     const faster = pool.filter(o => o.t != null && o.t <= t - 5 && o.p <= p * 1.15).sort((m, n) => m.t - n.t || m.p - n.p)[0];
-    if (faster) say(faster, (t - faster.t) + " min shorter" + where + ", for about " + money(faster.p - p) + (faster.p > p ? "more" : "less") + ".");
+    if (faster) say(faster, (t - faster.t) + " min shorter" + where + ", " + cost(faster.p - p) + ".");
   }
   if (c != null) { const calmer = pool.filter(o => o.c != null && o.c <= c - .15 && o.p <= p * 1.05 && (t == null || (o.t != null && o.t <= t + 10))).sort((m, n) => m.c - n.c)[0];
-    if (calmer) say(calmer, "recorded crime in its typical neighbourhood is " + Math.round((1 - calmer.c / c) * 100) + "% lower, for about " + money(calmer.p - p) + (calmer.p > p ? "more" : "less") + (t != null && calmer.t != null ? " and " + (calmer.t > t ? (calmer.t - t) + " min longer" : calmer.t < t ? (t - calmer.t) + " min shorter" : "the same journey") + where : "") + "."); }
+    if (calmer) say(calmer, "recorded crime in its typical neighbourhood is " + Math.round((1 - calmer.c / c) * 100) + "% lower, " + cost(calmer.p - p) + (t != null && calmer.t != null ? " and " + (calmer.t > t ? (calmer.t - t) + " min longer" : calmer.t < t ? (t - calmer.t) + " min shorter" : "the same journey") + where : "") + "."); }
   if (!out.length) return "<h3>Trade-offs</h3>" + '<p class="note" style="margin-top:0">No other ' + (a.cb ? "commuter area" : "London area") + " in your current results is clearly cheaper, quicker or lower in crime without a large cost elsewhere.</p>";
   return "<h3>Trade-offs</h3><ul class=\"trade\">" + out.join("") + '</ul><p class="note">Compared with ' + esc(a.name) + ", among the areas in your current results" + (state.dest ? "" : "; journeys are to Bank because no destination is set") + ". " + (rent ? "Rents are medians for a " + BED_NAME[state.beds] + "." : "Monthly figures use the median price and your mortgage settings; they leave out the costs listed under monthly cost.") + " Only areas that meet your filters and have enough sales are suggested. These are area medians, which reflect the mix of homes sold: an area of mostly small flats looks cheaper than one of houses, so set a property type or bedrooms in Filters for a fairer comparison.</p>";
 }
