@@ -9,6 +9,10 @@ Reach:  REACH km in a straight line, about a 15-minute walk. A neighbourhood is 
 Step 1: each nursery's places are divided by the under-fives within reach of it.
 Step 2: each neighbourhood adds up those shares for the nurseries within reach of it.
 Registered places are the most a nursery may take, not free places. A high figure does not mean vacancies.
+Known limits, found by an independent recalculation: only children in neighbourhoods that have home postcodes in the map's
+districts count as demand, so figures along the outer edge of London and of each commuter town are biased upward; the
+1 km cut-off is hard, so a nursery at 1.01 km counts for nothing; and 24 London neighbourhoods (Biggin Hill, Coulsdon and
+a few others, in postcode districts the map does not cover) are left out.
 
 Usage: python3 nursery.py <work dir> <index.html> [--write] [--reach KM]
 """

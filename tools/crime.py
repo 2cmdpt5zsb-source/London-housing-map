@@ -72,7 +72,7 @@ def hotspots(d):
 def figure(a):
     c, b, p, unp, pairs = a
     if p < MIN_POP or unp > 0.25 * (p + unp): return None   # too few residents, or mostly outside the Met's area
-    return [round(c / p * 1000 / round(lon_rate), 2), round(b / p * 1000 / lon_burg, 2), round(c / p * 1000), round(typical(pairs))]
+    return [round(c / p * 1000 / lon_rate, 2), round(b / p * 1000 / lon_burg, 2), round(c / p * 1000), round(typical(pairs))]
 
 s = open(index, encoding="utf-8").read(); i = s.index("window.LHM_AREAS="); j = s.index("{", i)
 A, end = json.JSONDecoder().raw_decode(s[j:])
