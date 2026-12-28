@@ -1,6 +1,6 @@
 # Change log
 
-## 28 December 2026 (awaiting approval)
+## 28 December 2026, second release
 - Commute limits are strict: 60 minutes means 60. Areas up to 10 minutes over are listed separately as "Just over your time limit" and are never counted as matches. The optional leeway tick box is removed.
 - Office days a week and weeks a year for each of two people, with travel hours a year.
 - Monthly cost: service charge, ground rent, buildings insurance and maintenance each have their own box. A blank box is "not known"; the total is then labelled partial and names what is missing.
