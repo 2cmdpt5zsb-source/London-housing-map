@@ -670,11 +670,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 </style>
 <style>
 /* Layout idea: the map fills the screen under a slim top bar. Controls float over it as white rounded cards: view switch and filters top left, map key bottom left, selected area in a panel on the right (a bottom sheet on a phone). One light theme, by choice. */
-:root{color-scheme:light;--bg:#eef1f6;--surface:#fff;--ink:#14213d;--muted:#5b6780;--line:#e1e6ef;--soft:#f3f5fa;--accent:#2347d9;--accent-ink:#fff;--accent-soft:#e8edfd;--mapbg:#dfe5ec;
+:root{color-scheme:light;--bg:#f5f4f0;--surface:#fff;--ink:#1d1d1f;--muted:#6e6e73;--line:#e8e6e0;--soft:#f6f5f1;--accent:#2f5d8c;--accent-ink:#fff;--accent-soft:#e9eff6;--mapbg:#eae8e2;
 --down3:#b2182b;--down2:#e0694f;--down1:#f7c4b0;--mid:#eeeeea;--up1:#bfe6df;--up2:#5ab4ac;--up3:#01665e;
---s1:#ffffcc;--s2:#a1dab4;--s3:#41b6c4;--s4:#2c7fb8;--s5:#253494;
+--s1:#fbf6d0;--s2:#b5dec0;--s3:#63bcc4;--s4:#4488b8;--s5:#2f4391;
 --t4:#f2b705;--t3:#ffffff;--t2:#e0702c;--t1:#8c1d18;--t0:#8a96a3;--sup:#12805c;
---font:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--shadow:0 2px 10px rgba(20,33,61,.14),0 0 0 1px rgba(20,33,61,.05)}
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Figtree","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--shadow:0 1px 2px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.07)}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--font);-webkit-text-size-adjust:100%;overflow:hidden}
@@ -694,8 +694,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 
 <style>
 .top{display:flex;align-items:center;gap:16px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
-.brand{font-size:20px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
-.brand b{color:var(--accent);font-weight:800}
+.brand{font-size:19px;font-weight:700;letter-spacing:-.015em;white-space:nowrap}
+.brand b{color:var(--accent);font-weight:700}
 .search{flex:1;max-width:460px;display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:0 12px}
 .search svg{flex:none;color:var(--muted)}
 .search input{flex:1;min-width:0;border:0;background:none;padding:10px 0;outline:none}
@@ -775,7 +775,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .costopts label{font-size:12px;color:var(--muted);display:grid;gap:3px}
 .costopts select,.costopts input[type=number]{border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;font-size:14px;background:var(--surface)}
 .costopts .ck{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--ink)}
-.tbl tr.total td{font-weight:800;border-top:2px solid var(--ink)}
+.tbl tr.total td{font-weight:700;border-top:2px solid var(--ink)}
 .duoline{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:13.5px}
 .stpick{width:100%;border:1px solid var(--accent);border-radius:10px;padding:9px 10px;font-size:15px;margin:6px 0;background:var(--surface);color:var(--ink)}
 .livenote{color:var(--accent)!important;font-weight:600}
@@ -998,9 +998,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .panel.min{bottom:auto}
 .crumb{font-size:12px;font-weight:600;color:var(--muted)}
 .crumb b{color:var(--accent)}
-.detail h2{font-size:44px;line-height:1;font-weight:800;color:var(--accent);letter-spacing:-.02em;margin:4px 0 6px}
+.detail h2{font-size:40px;line-height:1.05;font-weight:700;color:var(--ink);letter-spacing:-.025em;margin:4px 0 6px}
 .detail h2.long{font-size:30px}
 .detail .where{color:var(--muted);font-size:13px;margin:0 0 4px}
+.fold{border-top:1px solid var(--line);margin-top:14px}.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:14px 0 8px}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"+";font-size:17px;font-weight:400;letter-spacing:0;line-height:1;color:var(--muted)}.fold[open]>summary::after{content:"–"}.fold:not([open])>summary{padding-bottom:0}.fold>summary:hover{color:var(--ink)}
 .detail h3{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
 .detail p.note{font-size:12px;color:var(--muted);margin:8px 0 0}
 .crumb button{border:0;background:none;padding:0;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
@@ -1012,7 +1013,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .split button[aria-current]{background:var(--accent-soft);border-color:var(--accent)}
 .split button[aria-current] b{color:var(--accent)}
 .split button.out{opacity:.5}
-.big{display:flex;align-items:center;gap:10px;font-weight:800;font-size:26px;margin-top:10px}
+.big{display:flex;align-items:center;gap:10px;font-weight:700;font-size:26px;margin-top:10px}
 .big i{width:14px;height:14px;border-radius:4px;display:inline-block;flex:none}
 .big small{font-weight:400;font-size:13px;color:var(--muted)}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
@@ -1055,8 +1056,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .verdict ul{list-style:none;margin:6px 0 0;padding:0;font-size:13.5px;display:grid;gap:4px}
 .verdict li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px}
 .verdict li span{color:var(--muted)}
-.verdict .y{color:#0a7a5c;font-weight:800}
-.verdict .n{color:#b2182b;font-weight:800}
+.verdict .y{color:#0a7a5c;font-weight:700}
+.verdict .n{color:#b2182b;font-weight:700}
 .starbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;margin-top:8px}
 .starbtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .tbl td small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
@@ -1738,6 +1739,18 @@ function voteHTML(a, isD) {
   return "<h3>How this area voted</h3>" + list.slice(0, 2).map(([n, share]) => { const c = V.con[n]; if (!c) return "";
     return '<table class="tbl"><thead><tr><th>' + esc(n) + "<small>" + share + '% of homes here</small></th><th>Share of vote</th></tr></thead><tbody>' + c.p.map(([party, pc]) => "<tr><td>" + esc(party) + '</td><td class="num">' + pc.toFixed(1) + "%</td></tr>").join("") + '<tr><td class="dim">Turnout</td><td class="num dim">' + (c.t == null ? "–" : c.t.toFixed(1) + "%") + "</td></tr></tbody></table>"; }).join("")
     + '<p class="note">General election, 4 July 2024, for the Westminster ' + (list.length > 1 ? "constituencies" : "constituency") + " most homes here fall in; the five largest parties by votes are shown. Later by-elections and council elections are not included. Shown for information only and not used in any score, filter or ranking. Source: UK Parliament.</p>";
+}
+// The area panel is long, so each section folds. The headline sections start open; the rest open on a tap and stay as the reader left them.
+const FOLD_OPEN = /^(Postcode districts|Towns|Median sold price by type|Median monthly rent|Journeys|Compare|Typical distance|At your pin|Postcode report)/, FOLD = {};
+{ const plain = renderDetail; renderDetail = function (rows) { plain(rows); foldDetail(); }; }
+function foldDetail() {
+  const d = $("detail"), heads = [...d.children].filter(c => c.tagName === "H3");
+  for (const h of heads) {
+    const key = h.textContent.replace(/ (in|from|for) .*/, "").trim(), box = document.createElement("details"), sum = document.createElement("summary"); box.className = "fold"; sum.textContent = h.textContent;
+    box.open = key in FOLD ? FOLD[key] : FOLD_OPEN.test(key); box.addEventListener("toggle", () => { FOLD[key] = box.open; });
+    let n = h.nextSibling; const move = []; while (n && !(n.nodeType === 1 && n.tagName === "H3")) { move.push(n); n = n.nextSibling; }
+    d.insertBefore(box, h); box.appendChild(sum); move.forEach(x => box.appendChild(x)); h.remove();
+  }
 }
 const walkMin = m => Math.max(1, Math.round(m * 1.3 / 80)) + " min walk";
 function pinFood() { const F = window.LHM_FOOD, [la, lo] = state.pin, n = t => { let c = 0; const v = F[t], y0 = la * 1e4, x0 = lo * 1e4; for (let i = 0; i < v.length; i += 2) { const dy = v[i] - y0; if (dy > 46 || dy < -46) continue; if (dist(la, lo, v[i] / 1e4, v[i + 1] / 1e4) <= 500) c++; } return c; };
