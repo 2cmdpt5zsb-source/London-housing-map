@@ -1,6 +1,6 @@
 # Change log
 
-## 28 December 2026, third update (awaiting approval)
+## 28 December 2026, third update
 - Bedroom prices rebuilt with a better rule (houses are taken to have two living rooms). Checked borough by borough against the 2021 Census, homes in the wrong bedroom group fell from about 18 in 100 to about 6 in 100. Three- and four-bedroom estimates rose by about 12%.
 - Every bedroom price shows the range the middle half of sales fell in.
 - New: prices by floor-area band for flats and houses, which are measured rather than estimated.
