@@ -690,6 +690,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 </style>
 </head>
 <body>
+<a class="skip" href="#pbody" id="skip">Skip the map: go to the results list</a>
 <div class="app">
 
 <style>
@@ -742,7 +743,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .leaflet-control-attribution{font-size:10px}
 </style>
 <main class="stage">
-  <div id="map" role="application" aria-label="Map of London. Tap an area to select it and drop a pin."></div>
+  <div id="map" role="application" aria-label="Map of London. Tap an area to select it and drop a pin. Everything on the map is also in the Results list and the search box."></div>
 
 <style>
 .ctl{position:absolute;top:12px;left:12px;z-index:3;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:calc(100% - 24px);max-height:calc(100% - 24px);pointer-events:none}
@@ -841,23 +842,27 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
       <button class="fbtn float" id="filter-btn" aria-expanded="false" aria-controls="filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>Filters<i id="filter-count" hidden></i></button>
     </div>
     <form class="filters float wiz" id="wizard" aria-labelledby="wiz-title" hidden>
-      <div><h2 id="wiz-title">What are you looking for?</h2><p class="hint">Answer what matters to you and skip the rest. Everything here is a <b>must-have</b>: areas that miss are removed. These are the same settings as the Filters panel, so a change in one shows in the other; nice-to-haves are set in Filters.</p></div>
+      <div><h2 id="wiz-title">What are you looking for?</h2><p class="hint">Three quick questions, then your areas. You can change anything later with the Filters button.</p></div>
       <div class="field"><span class="lab">I want to</span>
         <div class="seg" id="w-mode"><button type="button" data-v="buy" aria-pressed="true">Buy</button><button type="button" data-v="rent" aria-pressed="false">Rent</button></div></div>
       <div class="field"><span class="lab" id="w-budget-lab">Budget</span>
         <div class="two"><select id="w-min" aria-label="Budget from"></select><span>to</span><select id="w-max" aria-label="Budget to"></select></div></div>
-      <div class="field"><label class="lab" for="w-kind" id="w-kind-lab">Property type</label><select id="w-kind"></select></div>
-      <div class="field" id="w-bbeds-f"><label class="lab" for="w-bbeds">Bedrooms (rough estimate, could be one out)</label><select id="w-bbeds"><option value="">Any number</option><option value="1">1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 or more</option></select></div>
-      <div class="field"><span class="lab">Rush-hour journey to</span>
+      <div class="field"><span class="lab">Where do you travel to, and how long is too long?</span>
         <div class="two"><select id="w-dest" aria-label="Journey destination"></select><select id="w-mins" aria-label="Longest journey"></select></div>
         <input class="stpick" id="w-dest-pick" list="stn-list" placeholder="Type a station name" aria-label="Station for the first journey" hidden>
+        <p class="hint">Door to door at rush hour. Leave as “Anywhere” to skip.</p></div>
+      <details class="more"><summary>More choices (optional)</summary>
+      <div class="field"><label class="lab" for="w-kind" id="w-kind-lab">Property type</label><select id="w-kind"></select></div>
+      <div class="field" id="w-bbeds-f"><label class="lab" for="w-bbeds">Bedrooms (rough estimate, could be one out)</label><select id="w-bbeds"><option value="">Any number</option><option value="1">1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 or more</option></select></div>
+      <div class="field"><span class="lab">A second person’s journey</span>
         <div class="two"><select id="w-dest2" aria-label="Second person's destination"></select><select id="w-mins2" aria-label="Longest second journey"></select></div>
         <input class="stpick" id="w-dest2-pick" list="stn-list" placeholder="Type a station name" aria-label="Station for the second journey" hidden>
-        <p class="hint">The second row is optional, for a second person. A limit is strict: 60 min keeps only areas at 60 or under. You can allow 10 minutes over in Filters. Choose “Another station…” for any of 700 London stations.</p></div>
+        <p class="hint">A time limit is strict: 60 min keeps only areas at 60 or under. Choose “Another station…” for any of 700 London stations.</p></div>
       <div class="field"><span class="lab">Must have nearby</span><div class="checks" id="w-musts"></div></div>
       <div class="field"><span class="lab">Avoid</span><div class="checks" id="w-avoid"></div></div>
       <div class="field"><span class="lab">Show me</span>
         <div class="seg" id="w-level"><button type="button" data-v="district" aria-pressed="true">Postcode districts</button><button type="button" data-v="borough" aria-pressed="false">Boroughs</button></div></div>
+      </details>
       <div class="wact"><button type="submit" class="primary">Show my areas</button><button type="button" class="link" id="wiz-skip">Just explore the map</button></div>
     </form>
     <section class="filters float" id="filters" aria-label="Filters" hidden>
@@ -1003,6 +1008,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .detail .where{color:var(--muted);font-size:13px;margin:0 0 4px}
 .fold{border-top:1px solid var(--line);margin-top:14px}.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:14px 0 8px}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"+";font-size:17px;font-weight:400;letter-spacing:0;line-height:1;color:var(--muted)}.fold[open]>summary::after{content:"–"}.fold:not([open])>summary{padding-bottom:0}.fold>summary:hover{color:var(--ink)}
 h4.blk{font-size:15px;margin:14px 0 4px;padding-top:10px;border-top:2px solid var(--line)}
+details.more{border-top:1px solid var(--line);padding-top:10px}details.more>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);margin-bottom:6px}details.more[open]>summary{margin-bottom:12px}details.more .field{margin-bottom:14px}
+.skip{position:absolute;left:8px;top:-60px;z-index:99;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;font-weight:600}.skip:focus{top:8px}
 .note.warn{background:#fbf3e4;border:1px solid #ecdcb8;border-radius:10px;padding:8px 10px;color:#5c4a1f}
 .detail h3{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
 .detail p.note{font-size:12px;color:var(--muted);margin:8px 0 0}
@@ -1014,7 +1021,7 @@ h4.blk{font-size:15px;margin:14px 0 4px;padding-top:10px;border-top:2px solid va
 .split button span{font-size:12px;color:var(--muted)}
 .split button[aria-current]{background:var(--accent-soft);border-color:var(--accent)}
 .split button[aria-current] b{color:var(--accent)}
-.split button.out{opacity:.5}
+.split button.out{background:var(--soft);border-style:dashed}.split button.out b,.split button.out span{color:#66666b}.split button.out i{opacity:.45}.split button[aria-current] span{color:var(--ink)}
 .big{display:flex;align-items:center;gap:10px;font-weight:700;font-size:26px;margin-top:10px}
 .big i{width:14px;height:14px;border-radius:4px;display:inline-block;flex:none}
 .big small{font-weight:400;font-size:13px;color:var(--muted)}
@@ -1094,14 +1101,14 @@ h4.blk{font-size:15px;margin:14px 0 4px;padding-top:10px;border-top:2px solid va
 @media (max-width:720px){.panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:46%}.panel.min{max-height:none;top:auto;bottom:8px}.detail h2{font-size:34px}.detail h2.long{font-size:24px}.pbody{padding:12px 14px}}
 </style>
   <aside class="panel float" id="panel" aria-label="Selected area">
-    <div class="ptabs" role="tablist" aria-label="Panel">
+    <div class="ptabs"><div role="tablist" aria-label="Panel" style="display:contents">
       <button role="tab" data-p="area" aria-selected="true">Area</button>
       <button role="tab" data-p="list" aria-selected="false">Results</button>
       <button role="tab" data-p="star" aria-selected="false" id="star-tab">Shortlist</button>
-      <button role="tab" data-p="about" aria-selected="false">About</button>
+      <button role="tab" data-p="about" aria-selected="false">About</button></div>
       <button class="mini" id="panel-min" aria-label="Hide or show the panel" aria-expanded="true">–</button>
     </div>
-    <div class="pbody">
+    <div class="pbody" id="pbody" tabindex="0" role="region" aria-label="Panel content">
       <p class="mhead" id="mhead"></p>
       <section class="detail" id="detail" aria-live="polite"><p class="where">Tap an area on the map to see its prices, rents and what is nearby.</p></section>
       <section class="list" id="list" hidden>
@@ -1128,6 +1135,7 @@ h4.blk{font-size:15px;margin:14px 0 4px;padding-top:10px;border-top:2px solid va
         <p><strong>Commuter belt stations, shops and schools.</strong> Stations are from the national NaPTAN register, supermarkets from the Food Standards Agency register (the same large chains as London), and schools from Ofsted’s state-school file as at 31 August 2026, the same month as London’s. Distances are the median, across home postcodes in the district, of the straight-line distance to the nearest one. Run on London as a check, this sum came within about 70 metres of the figures already in the map for a typical district, and the school rating rule agreed with the map’s London rating for 2,690 of 2,740 schools. Supermarkets were collected council by council, so a shop just across a council boundary can be missing, and schools, shops and stations beyond the outer edge of the commuter belt are not counted, so the outermost districts can show longer distances than the truth, most of all for top-rated schools. As in London, a school whose new-style report card gives “strong standard” for both curriculum and achievement counts as top-rated.</p>
         <p><strong>GP and pharmacy.</strong> Active GP practices and community pharmacies from the NHS Organisation Data Service (Open Government Licence), placed at their postcode. They were collected for the postcode districts on the map, so one just outside the map’s edge is not counted. Only each practice’s main surgery is listed (branch surgeries are not), and services that are plainly not a surgery to register with (walk-in centres, care-home services, special schemes) and internet-only pharmacies are removed by name. Closeness only: nothing here says whether a practice has room for new patients. Not used in any score.</p>
         <p><strong>How this area voted.</strong> The 2024 general election result for the Westminster constituency (or two) that most homes in the area fall in, from the UK Parliament’s Members API (Open Parliament Licence). Constituencies are matched through the postcode of each home. It is context only: it plays no part in scores, filters or rankings, and council election results are not shown because no single official source covering every council could be reached.</p>
+        <p><strong>Using this without a mouse or without seeing the map.</strong> Everything the map shows is also available as text. Press Tab once on arrival and choose “Skip the map” to jump to the Results list, which holds every area with its figures and can be shown in full with “Show all”. Type an area name or postcode in the search box to open any area. Filters, tabs and folding sections all work with Tab, Enter and Space. The map itself is a visual aid and is not needed to reach any figure. Colours on the map are always paired with a written value in the list and the legend.</p>
         <p><strong>Postcode report.</strong> Typing a full postcode into the search box sends that postcode from your browser to Postcodes.io, a free lookup service, to find where it is. Nothing else is sent and nothing is stored beyond this device. The report then shows figures already in this map for that spot: the postcode sector’s sold prices against its district, recent sales on the postcode, journey times from the middle of the district, and the nearest places to the postcode’s centre. It describes the surrounding area, not an individual property.</p>
         <p><strong>Commuter belt.</strong> A first version covering 73 of the larger commuter towns outside Greater London (168 postcode districts), chosen by hand as well-known places with a direct train to a London terminus; it is not every place within reach. It shows sold prices, worked out exactly as for London from the same Land Registry files, and journey times from the same TfL Journey Planner request. Where TfL cannot plan from the streets of a district, the time starts at the nearest rail station and the area says so. Journeys use public transport and walking only, so they do not reflect driving to a station. Rents, monthly cost, season tickets, council tax, crime, environment, schools and other nearby places are not loaded for these areas yet: they show as not available and never count as zero. A town is the group of postcode districts listed under it, and its outline is those districts joined together. District outlines outside London are approximate: © Wikipedia contributors, CC BY-SA 3.0, via the uk-postcode-polygons project. Home locations and council areas from Postcodes.io (ONS Postcode Directory; contains OS, Royal Mail and National Statistics data © Crown copyright and database right). Station positions from the Department for Transport’s NaPTAN, Open Government Licence v3.0.</p>
         <p><strong>Rents.</strong> Office for National Statistics, Private rental market in London, April 2025 to March 2026: median monthly rents recorded by Rent Officers, published separately for each borough and each postcode district. A district shows its own figure with the number of lettings behind it, never the borough’s; where the ONS publishes none, the map shows none. Commuter-belt rents are council-area averages from a different ONS series and are labelled as such. The sample is not random, so treat small differences between areas with caution.</p>
@@ -2085,6 +2093,7 @@ function start(saved) {
     if (t.id === "copy-search") { const url = shareURL(), done = x => { t.textContent = x; setTimeout(() => { t.textContent = "Copy link to this search"; }, 2500); }; try { navigator.clipboard.writeText(url).then(() => done("Link copied"), () => prompt("Copy this link", url)); } catch (err) { prompt("Copy this link", url); } return; }
     if (t.dataset.clearall != null) clearAll(); else clearCrit(t.dataset.clear); render(); });
   $("duo-grid").innerHTML = '<b>What matters</b><b id="duo-h1">How much</b><b class="p2">Person two</b>' + FACTORS.map(([k, n]) => "<span>" + n + "</span>" + [0, 1].map(i => '<select' + (i ? ' class="p2"' : "") + ' id="d-' + i + "-" + k + '" data-i="' + i + '" data-k="' + k + '" aria-label="' + n + ", person " + (i ? "two" : "one") + '">' + WEIGHTS.map(w => '<option value="' + w[0] + '">' + w[1] + "</option>").join("") + "</select>").join("")).join("");
+  $("skip").addEventListener("click", e => { e.preventDefault(); state.intro = false; state.wiz = false; state.tab = "list"; state.all = true; render(); $("pbody").focus(); });
   $("presets").insertAdjacentHTML("beforeend", PRESETS.map(([n], i) => '<button type="button" data-p="' + i + '">' + n + "</button>").join(""));
   $("presets").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.duo.w[0] = {...PRESETS[+b.dataset.p][1]}; if (!state.duo.on) { state.byPrio = true; state.byCost = false; } render(); });
   $("duo-grid").addEventListener("change", e => { const t = e.target; if (t.dataset.k) { state.duo.w[+t.dataset.i][t.dataset.k] = +t.value; if (!state.duo.on) { state.byPrio = true; state.byCost = false; } render(); } });
