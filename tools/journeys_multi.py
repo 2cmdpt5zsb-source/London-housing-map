@@ -70,7 +70,7 @@ elif "--test" in sys.argv: jobs = [(f"{k}|20270112|{h}", origins[k], hubs[h], "0
 todo = [j for j in jobs if j[0] not in out]; print(len(jobs), "lookups,", len(todo), "to do", flush=True)
 def run(j):
     v, st = ask(j[1], j[2], j[3], j[4]); return j[0], v, st
-with cf.ThreadPoolExecutor(2 if STEPFREE else 4) as ex:
+with cf.ThreadPoolExecutor(5) as ex:
     for n, (k, v, st) in enumerate(ex.map(run, todo), 1):
         if st != "error": out[k] = v
         if "--test" in sys.argv: print(k, v, st)

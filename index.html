@@ -1824,6 +1824,12 @@ function scoreWhy(rows) {
     + '<p class="note">Each line is scored on its real figure: 100 for matching the best twentieth of the ' + d.n + " areas being compared, 0 for the worst twentieth, and in proportion between, so a small gap costs little and a big gap a lot. Points are score × weight ÷ total weight. " + (a.cb ? "Lines with no data for a commuter area are left out of its score, so its score rests on fewer things than a London area’s." : "A line with no data scores 0.") + "</p>";
   first.insertAdjacentHTML("beforebegin", html);
 }
+// A source and date line for every section that does not already carry one in its own note.
+const LR = "HM Land Registry Price Paid Data, sales in the year to 30 September 2026 (file of 27 November 2026)";
+const SRC = [[/^(Postcode districts|Towns)/, LR + ". Each figure is the median for that area."], [/^Median sold price by type/, LR + ". Postcode district or borough level, as named above; the Sales column is the sample size."], [/^Leasehold and freehold/, LR + "."], [/^By postcode sector/, LR + ". Postcode sector level; sectors with fewer than 10 sales are not shown."], [/^Recently sold/, "HM Land Registry Price Paid Data: the 60 most recent sales in the district since October 2025."],
+  [/^(Your travel over a year|Trade-offs)/, "Worked out from the prices, rents, journey times and crime figures on this page and what you entered; each of those sections names its own source and date."],
+  [/^Environment and crime/, a => a.cb ? "police.uk recorded crime and Office for National Statistics population estimates; periods and method are in About." : "Flood, air and noise: Greater London Authority, London Green Infrastructure Framework, April 2026, 350 m cells averaged over the area. Crime: Metropolitan Police recorded crime, December 2025 to November 2026, per resident (ONS mid-2025 estimates)."],
+  [/^(Typical distance|At your pin|Nearest to this postcode)/, a => "Stations: TfL Open Data" + (a.cb ? " and Department for Transport NaPTAN" : "") + ". Bus stops: Department for Transport NaPTAN. Supermarkets: Food Standards Agency register, December 2026. Schools and nurseries: Ofsted. Distances are straight lines; dates and limits are in About."]];
 function foldDetail() {
   const d = $("detail"), heads = [...d.children].filter(c => c.tagName === "H3");
   for (const h of heads) {
@@ -1831,6 +1837,7 @@ function foldDetail() {
     box.open = key in FOLD ? FOLD[key] : FOLD_OPEN.test(key); box.addEventListener("toggle", () => { FOLD[key] = box.open; });
     let n = h.nextSibling; const move = []; while (n && !(n.nodeType === 1 && n.tagName === "H3")) { move.push(n); n = n.nextSibling; }
     d.insertBefore(box, h); box.appendChild(sum); move.forEach(x => box.appendChild(x)); h.remove();
+    const src = SRC.find(x => x[0].test(key)), cur = ALL[state.level].find(x => x.key === state.sel); if (src && cur) box.insertAdjacentHTML("beforeend", '<p class="note src"><b>Source:</b> ' + (typeof src[1] === "function" ? src[1](cur) : src[1]) + "</p>");
   }
 }
 const walkMin = m => Math.max(1, Math.round(m * 1.3 / 80)) + " min walk";
