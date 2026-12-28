@@ -1,8 +1,8 @@
 """Extra journey lookups that make the map's journey times sturdier, from the same TfL Journey Planner request as before.
 1. Two more weekdays (Wednesday 13 and Thursday 14 January 2027) for every area's centre point, rush hour and off-peak,
    so the map can show the median of three weekdays rather than one Tuesday.
-With --stepfree it instead looks up the rush-hour Tuesday journey from each district's centre using only routes that are
-step-free from street to train, into a separate output file.
+With --stepfree it instead looks up, into a separate file, the rush-hour Tuesday journey from each district's centre to
+each destination station twice: ordinarily, and using only routes TfL marks step-free from street to platform.
 2. For each postcode district, rush-hour times on the Tuesday from four more points where people live (the home postcodes
    at the 10th and 90th percentile north-south and east-west), so the map can show a range across the district.
 Resumable. Usage: python3 journeys_multi.py <index.html> <work dir> <out.json>
@@ -34,9 +34,16 @@ def spread(d):
     if len(h) < 40: return []
     la = sorted(h); lo = sorted(h, key=lambda p: p[1]); n = len(h)
     return [la[int(n * .1)], la[int(n * .9)], lo[int(n * .1)], lo[int(n * .9)]]
-STEPFREE = "--stepfree" in sys.argv      # step-free from street to train (TfL's StepFreeToVehicle), rush hour, Tuesday, centre point
+STEPFREE = "--stepfree" in sys.argv
+# Step-free lookups end at the station itself (TfL station identifiers), because TfL returns "no journey" for some map points
+# when asked for step-free routes. Journeys to a station identifier run 3 to 12 minutes shorter than to the street point the
+# map uses, so each step-free lookup ("sf", TfL's StepFreeToPlatform) is paired with an ordinary one to the same identifier
+# ("sfo"); the map adds the difference between the two to its usual time.
+SF_IDS = {"bank": "940GZZLUBNK", "canary": "940GZZLUCYF", "oxford": "940GZZLUOXC", "kingsx": "940GZZLUKSX", "liverpool": "910GLIVST",
+          "londonbridge": "910GLNDNBDC", "paddington": "910GPADTON", "stratford": "910GSTFD", "victoria": "910GVICTRIC", "waterloo": "910GWATRLMN"}
 def ask(frm, to, when, day):
-    u = f"https://api.tfl.gov.uk/Journey/JourneyResults/{frm}/to/{to}?date={day}&time={when}&timeIs=Arriving&mode={J.MODES}" + ("&accessibilityPreference=StepFreeToVehicle" if STEPFREE else "")
+    sf = day.endswith("sf"); day = day[:8]
+    u = f"https://api.tfl.gov.uk/Journey/JourneyResults/{frm}/to/{to}?date={day}&time={when}&timeIs=Arriving&mode={J.MODES}" + ("&accessibilityPreference=StepFreeToPlatform" if sf else "")
     for attempt in range(4):
         r = subprocess.run(["curl", "-sS", "-m", "90", "-w", "\n%{http_code}", u], capture_output=True, text=True); body, _, c = r.stdout.rpartition("\n")
         if c == "200":
@@ -57,8 +64,9 @@ for key in origins:
     if key.startswith("d:") and "," in (origins[key] or ""):
         for n, (la, lo) in enumerate(spread(key[2:])):
             for hub, to in hubs.items(): jobs.append((f"{key}|p{n}|{hub}", f"{la},{lo}", to, "0845", "20270112"))
-if STEPFREE: jobs = [(f"{key}|sf|{hub}", o, to, "0845", "20270112") for key, o in origins.items() if o for hub, to in hubs.items()]
-if "--test" in sys.argv: jobs = [(f"{k}|20270112|{h}", origins[k], hubs[h], "0845", "20270112") for k in ("d:SE15", "d:GU32", "d:AL1") for h in ("bank", "waterloo", "canary")]; out = {}
+if STEPFREE: jobs = [(f"{key}|{tag}|{hub}", o, to, "0845", "20270112sf" if tag == "sf" else "20270112") for key, o in origins.items() if o for hub, to in SF_IDS.items() for tag in ("sfo", "sf")]
+if "--test" in sys.argv and STEPFREE: jobs = [j for j in jobs if j[0].split("|")[0] in ("d:SE15", "d:E15") and j[0].split("|")[2] in ("bank", "oxford")]; out = {}
+elif "--test" in sys.argv: jobs = [(f"{k}|20270112|{h}", origins[k], hubs[h], "0845", "20270112") for k in ("d:SE15", "d:GU32", "d:AL1") for h in ("bank", "waterloo", "canary")]; out = {}
 todo = [j for j in jobs if j[0] not in out]; print(len(jobs), "lookups,", len(todo), "to do", flush=True)
 def run(j):
     v, st = ask(j[1], j[2], j[3], j[4]); return j[0], v, st
