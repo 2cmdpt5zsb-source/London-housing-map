@@ -1,5 +1,15 @@
 # Change log
 
+## 28 December 2026, fifth update (awaiting approval)
+- Journey times are now the middle value of three weekdays (12 to 14 January 2027). 1,096 of 8,680 times changed, 3 by more than five minutes. The area panel says where the days differed.
+- Postcode report: spread of TfL's options, number of changes, and last Tube or train home, for the exact postcode.
+- Postcode report: price per m² of homes sold in the same postcode sector (2023 and 2024).
+- Crime split into violence, shop and street theft, and everything else, with a busy-centre note.
+- Map: areas with no data are hatched.
+- Top five: one sentence per match saying what fits and where the figure is shaky.
+- First questions are now budget, bedrooms and journey.
+- Check a property: prompts for broadband and planned building, which the map has no data for.
+
 ## 28 December 2026, fourth update
 - Results open with "Your top 5", each with one plus and one minus in real figures.
 - When ranking by your priorities, each result says which priority it was strong on and where it lost most points.
