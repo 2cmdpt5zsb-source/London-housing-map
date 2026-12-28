@@ -20,6 +20,9 @@ Its sources are listed in the app under About.
 | Under-fives by neighbourhood | ONS small area population estimates via Nomis NM_2014_1, age 0 to 4 | https://www.nomisweb.co.uk/datasets/pestsyoala | Open Government Licence v3.0 | Mid-2025 | London total used: 511,110. |
 | Cycling times (London) | TfL Journey Planner, mode=cycle, cycling all the way | https://api.tfl.gov.uk/ | Powered by TfL Open Data | Planned for 12 January 2027 | Time and route distance from each area's centre to the ten destinations. Running times are an estimate from the distance. |
 | Restaurants, cafes, pubs and bars | Food Standards Agency, Food Hygiene Rating Scheme API | https://api.ratings.food.gov.uk/ | Open Government Licence v3.0 | Register as served on 28 December 2026 | Business types "Restaurant/Cafe/Canteen" and "Pub/bar/nightclub" for 87 councils. 44,703 places with a map position; about 2% have none. Positions are embedded without names. |
+| Council tax level and rises | MHCLG live tables on Council Tax, "Band D council tax figures 1993 onwards", sheet Area_CT | https://www.gov.uk/government/statistical-data-sets/live-tables-on-council-tax | Open Government Licence v3.0 | 2021-22, 2025-26 and 2026-27 | Area Band D including all precepts. 100 councils matched, none unmatched. |
+| Council emergency financial support | MHCLG, Exceptional Financial Support for local authorities, 2025-26 and 2026-27 pages | https://www.gov.uk/guidance/exceptional-financial-support-for-local-authorities-for-2026-27 | Open Government Licence v3.0 | Pages as updated 18 August 2026 | First amount listed for each year, agreed in principle. County councils are shown for their districts. |
+| Council, county and constituency of each postcode | Postcodes.io (ONS Postcode Directory) | https://postcodes.io/ | Open Government Licence v3.0 | Directory edition served on 28 December 2026 | Used to find the council most homes in a district pay to. |
 
 ## Not loaded for the commuter belt
 
