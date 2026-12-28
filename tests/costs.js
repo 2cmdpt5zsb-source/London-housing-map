@@ -15,6 +15,11 @@ const { chromium } = require('playwright'), path = require('path');
     state.cost.ftb = true; eq("ftb 300k", sdlt(300000), 0); eq("ftb 450k", sdlt(450000), 7500); eq("ftb 600k", sdlt(600000), 20000); state.cost.ftb = false;
     // Yearly travel hours: minutes each way x 2 x office days x weeks. 3 days x 46 weeks = 138 days (the Peterborough test case pattern)
     eq("year hours", yearHours(92, {days: 3, weeks: 46}), 423); eq("year hours 34", yearHours(34, {days: 3, weeks: 46}), 156); if (yearHours(null, {days: 3, weeks: 46}) !== null) f.push("unknown journey must stay unknown");
+    // Cost per office day from a typed yearly ticket: £8,584 over 138 days = £62.20 (the Peterborough test case figure)
+    eq("per office day", Math.round(8584 / (3 * 46) * 100) / 100, 62.20, 0.001);
+    state.dest = "bank"; state.dest2 = "canary"; state.work = {days: 3, weeks: 46, fare: 8584}; state.work2 = {days: 2, weeks: 46, fare: null}; const yh = yearHTML(AREAS.district.find(x => x.key === "SE15"));
+    if (!yh.includes("£62.20 per office day")) f.push("typed fare should show £62.20 per office day"); if (!yh.includes("not known")) f.push("a blank fare must read not known"); if (!yh.includes("Who compromises")) f.push("two people should get a who-compromises line");
+    state.dest = ""; state.dest2 = "";
     // Monthly total: sum of its parts; an unknown cost is listed as missing and never counted as zero
     const a = AREAS.district.find(x => x.key === "SE15"); Object.assign(state.cost, {sc: null, gr: null, ins: null, mnt: null, other: 0, cards: 1, stay: 7});
     let o = allIn(a); eq("total is sum", o.total, o.housing + o.tax + o.travel + o.energy + o.duty); if (o.missing.length !== 4) f.push("four unknown costs should be listed as missing, got " + o.missing.length);
