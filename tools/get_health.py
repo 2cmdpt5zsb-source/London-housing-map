@@ -30,5 +30,12 @@ for i in range(0, len(pcs), 100):
     r = subprocess.run(["curl", "-sS", "-m", "60", "-H", "Content-Type: application/json", "-d", json.dumps({"postcodes": pcs[i:i + 100]}), "https://api.postcodes.io/postcodes?filter=postcode,latitude,longitude"], capture_output=True, text=True)
     for x in json.loads(r.stdout)["result"]:
         if x["result"] and x["result"]["latitude"]: pos[x["query"]] = [round(x["result"]["latitude"], 5), round(x["result"]["longitude"], 5)]
-out = {c: [[o[0], *pos[o[1]], o[1]] for rec in raw.values() for o in rec[c] if o[1] in pos] for c in ("G", "P")}
+import re
+# The GP list carries some services that are not a surgery a resident can register with, and the pharmacy list some
+# internet-only pharmacies. Names that say so are left out.
+NOT_GP = re.compile(r"COVID|ALLOCATION SCHEME|GYNAECOLOGY|PAEDIATRIC|\bCAS\b|EXTENDED ACCESS|ENHANCED ACCESS|WALK[- ]?IN|CARE HOME|HOSPITAL|OUT OF HOURS|\bOOH\b|HUB\b|URGENT|DERMATOLOGY|\bMSK\b|HOMELESS|PRISON|\bHMP\b|VACCINATION|FEDERATION|ANTICOAG|DIABETES|MINOR SURGERY|UNIVERSITY HEALTH CENTRE WALK|SPECIAL", re.I)
+NOT_PH = re.compile(r"WWW\.|\.COM\b|\.CO\.UK|ONLINE|INTERNET|DIRECT\b", re.I)
+dropped = {c: sorted({o[0] for rec in raw.values() for o in rec[c] if (NOT_GP if c == "G" else NOT_PH).search(o[0])}) for c in ("G", "P")}
+print("left out by name:", {c: len(v) for c, v in dropped.items()}, dropped["G"][:60], dropped["P"][:30])
+out = {c: [[o[0], *pos[o[1]], o[1]] for rec in raw.values() for o in rec[c] if o[1] in pos and not (NOT_GP if c == "G" else NOT_PH).search(o[0])] for c in ("G", "P")}
 json.dump(out, open(out_f, "w")); print("GP practices", len(out["G"]), "pharmacies", len(out["P"]), "| unplaced", sum(len(rec[c]) for rec in raw.values() for c in rec) - len(out["G"]) - len(out["P"]))

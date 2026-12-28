@@ -21,7 +21,7 @@ for t in pts:
     for y, x, _ in pts[t]: grid[t][(int(y / CELL), int(x / CELL))].append((y, x))
 def nearest(t, y, x):   # metres, searching outwards ring by ring up to about 8 km
     gy, gx = int(y / CELL), int(x / CELL); best = None
-    for ring in range(0, 9):
+    for ring in range(0, 80):      # far enough that no home is ever dropped for being remote
         for dy in range(-ring, ring + 1):
             for dx in range(-ring, ring + 1):
                 if max(abs(dy), abs(dx)) != ring: continue

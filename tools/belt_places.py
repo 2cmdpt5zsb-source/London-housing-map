@@ -29,7 +29,7 @@ class Grid:
         for p in pts: self.g[(int(p[0] // cell), int(p[1] // cell))].append(p)
     def nearest(self, la, lo):
         i, j = int(la // self.c), int(lo // self.c); best = None
-        for ring in range(0, 12):
+        for ring in range(0, 40):     # far enough that no home is ever dropped for being remote
             for a in range(i - ring, i + ring + 1):
                 for b in range(j - ring, j + ring + 1):
                     if max(abs(a - i), abs(b - j)) != ring: continue
