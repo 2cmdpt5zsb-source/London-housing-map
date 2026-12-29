@@ -1,6 +1,6 @@
 # Change log
 
-## 31 December 2026 (awaiting approval)
+## 31 December 2026
 After an independent review of the live site:
 - The map opens on Buy; Price change is the third tab.
 - Area panel: the main sections stay up front and the rest sit under “More about this area”.
