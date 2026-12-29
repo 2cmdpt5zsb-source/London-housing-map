@@ -1,6 +1,12 @@
 # Change log
 
-## 29 December 2026, second update (awaiting approval)
+## 30 December 2026 (awaiting approval)
+After a final independent review by a first-time visitor:
+- Full-postcode journeys show the simplest route within 5 minutes of the quickest, and the last train home leaves out bus legs and very roundabout routes.
+- Renting in the commuter belt: when the commuter belt is shown on its own, towns list and rank by their council-area average rent, labelled as such. They are still never ranked against London district rents.
+- A postcode report, a failed postcode and an unknown place name now show at the top of the panel. Typing a commuter district or town while viewing London opens it.
+
+## 29 December 2026, second update
 After a second independent review and a separate design review:
 - Phones: the panel is now a sheet with three heights (handle only, half, full screen). Drag or tap the handle. London stays in view above it, with a slim colour key.
 - First screen shows only the form, with one main button. The header is just the name and search; the region and borough/postcode switches moved into Filters.
