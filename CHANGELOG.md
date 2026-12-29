@@ -1,5 +1,8 @@
 # Change log
 
+## 30 December 2026, second update (awaiting approval)
+- Search by neighbourhood name. Typing a place such as Clapham or Crouch End opens the postcode district it is centred in, drops a pin there, and offers similarly named places. Names come from Ordnance Survey Open Names, looked up live.
+
 ## 30 December 2026
 After a final independent review by a first-time visitor:
 - Full-postcode journeys show the simplest route within 5 minutes of the quickest, and the last train home leaves out bus legs and very roundabout routes.
