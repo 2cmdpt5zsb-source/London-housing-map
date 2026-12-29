@@ -1753,7 +1753,7 @@ function soldHTML(a) {
 }
 function renderDetail(rows) {
   const a = AREAS[state.level].find(x => x.key === state.sel);
-  if (!a) { $("detail").innerHTML = (state.pcMsg ? '<p class="beltnote" role="status" style="margin:0 0 12px">' + esc(state.pcMsg) + "</p>" : "") + '<h2 class="long">Pick an area</h2><p class="where">Tap an area on the map, or a name in the results, to see its prices, rents and what is nearby.</p>' + (state.pin ? "<h3>At your pin</h3>" + spotHTML() : ""); $("pfoot").innerHTML = ""; $("pfoot").className = "pfoot"; return; }
+  if (!a) { $("detail").innerHTML = (state.pcMsg ? '<p class="beltnote" role="status" style="margin:0 0 12px">' + esc(state.pcMsg) + "</p>" + placesHTML() : "") + '<h2 class="long">Pick an area</h2><p class="where">Tap an area on the map, or a name in the results, to see its prices, rents and what is nearby.</p>' + (state.pin ? "<h3>At your pin</h3>" + spotHTML() : ""); $("pfoot").innerHTML = ""; $("pfoot").className = "pfoot"; return; }
   const m = state.mode, bLo = BUY_STOPS[state.buyMin], bHi = BUY_STOPS[state.buy], rLo = RENT_STOPS[state.rentMin], rHi = RENT_STOPS[state.rent], isD = state.level === "district";
   const row = rows && rows.find(r => r.a === a), sid = (isD ? "d:" : "b:") + a.key, starred = state.star.includes(sid);
   const ac = chgOf(a), chg = ac == null ? '<p class="note">Too few sales in one or both years to give a reliable change since ' + state.base + ".</p>" : '<div class="big num"><i style="background:var(' + divToken(ac) + ')"></i>' + signed(ac) + "<small>price change since " + state.base + ", comparing the same types of home</small></div>";
@@ -2156,15 +2156,22 @@ function suggest(txt) {
   suggT = setTimeout(() => { suggQ = v; fetch("https://api.postcodes.io/places?limit=100&q=" + encodeURIComponent(v)).then(r => r.json()).then(j => { if (suggQ !== v) return; const rows = placeRows(j, v); fillFind();
     $("find-list").insertAdjacentHTML("afterbegin", rows.map(x => { const lab = x.name + " (" + x.oc + ")"; SUGG.set(lab, x); return '<option value="' + esc(lab) + '">'; }).join("")); }).catch(() => {}); }, 350);
 }
+function editDist(a, b) { const d = Array.from({length: a.length + 1}, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 function lookupPlace(v) {
   const none = () => { state.pcMsg = "Nothing called “" + v + "” was found in the areas this map covers. Try a neighbourhood, a postcode district such as SE15, a borough or town, or a full postcode."; state.places = []; render(); };
   state.pcMsg = "Looking up “" + v + "”…"; state.places = []; state.tab = "area"; state.min = false; $("pbody").scrollTop = 0; render();
   fetch("https://api.postcodes.io/places?limit=100&q=" + encodeURIComponent(v)).then(r => r.json()).then(j => {
     PLACES = placeRows(j, v);
-    if (!PLACES.length) return none(); openPlace(0);
+    if (PLACES.length) return openPlace(0);
+    // Nothing matched: it may be a typing slip. Ask again with the last one, two and three letters removed, and with just the first four and five letters, and offer the closest names, without opening any.
+    const cuts = [...new Set([1, 2, 3].map(k => v.slice(0, -k)).concat([v.slice(0, 5), v.slice(0, 4)]).map(x => x.trim()))].filter(x => x.length >= 4 && x !== v && !/\d/.test(x)); if (!cuts.length) return none();
+    Promise.all(cuts.map(c => fetch("https://api.postcodes.io/places?limit=100&q=" + encodeURIComponent(c)).then(r => r.json()).then(k => placeRows(k, c)).catch(() => []))).then(sets => {
+      const seen = new Set(), all = sets.flat().filter(x => !seen.has(x.name + x.oc) && seen.add(x.name + x.oc)).map(x => ({...x, d: editDist(x.name.toLowerCase(), v)})).filter(x => x.d <= Math.max(2, Math.round(v.length / 3))).sort((p, q) => p.d - q.d || p.lon1 - q.lon1).slice(0, 5);
+      if (!all.length) return none(); PLACES = all; state.pcMsg = "Nothing called “" + v + "” was found. Did you mean one of these?"; state.places = PLACES.map((y, j) => [y.name, y.oc, j]); render(); });
   }).catch(() => { state.pcMsg = "The place lookup could not be reached. Check your connection, or try a postcode district such as SE15."; render(); });
 }
-const placesHTML = () => state.places && state.places.length ? '<p class="note" style="margin:-6px 0 12px">Did you mean: ' + state.places.map(y => '<button class="lnk" data-place="' + y[2] + '" style="min-height:32px;margin-right:10px">' + esc(y[0]) + " (" + esc(y[1]) + ")</button>").join("") + "</p>" : "";
+const placesHTML = () => state.places && state.places.length ? '<p class="note" style="margin:-6px 0 12px">' + (/Did you mean/.test(state.pcMsg) ? "" : "Did you mean: ") + state.places.map(y => '<button class="lnk" data-place="' + y[2] + '" style="min-height:32px;margin-right:10px">' + esc(y[0]) + " (" + esc(y[1]) + ")</button>").join("") + "</p>" : "";
 function lookupPostcode(txt) {
   const pc = txt.toUpperCase().replace(/\s+/g, "");
   state.pcMsg = "Looking up " + pc.slice(0, -3) + " " + pc.slice(-3) + "…"; state.tab = "area"; state.min = false; $("pbody").scrollTop = 0; render();
