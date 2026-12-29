@@ -1,6 +1,6 @@
 # Change log
 
-## 30 December 2026, second update (awaiting approval)
+## 30 December 2026, second update
 - Search by neighbourhood name. Typing a place such as Clapham or Crouch End opens the postcode district it is centred in, drops a pin there, and offers similarly named places. Names come from Ordnance Survey Open Names, looked up live. After four letters the search box suggests matching places as you type. A name with a typing slip near the end, such as “Claphm”, gets a “Did you mean” list.
 
 ## 30 December 2026
