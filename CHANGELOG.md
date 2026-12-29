@@ -1,5 +1,8 @@
 # Change log
 
+## 30 December 2026, third update (awaiting approval)
+- Similar areas. Each area page lists up to five areas most like it that cost less, sit in your price range, or at any price. “Alike” compares what is nearby (station, supermarket, park, restaurants, pubs), the journey, recorded crime and the share of flats; each suggestion says what it is closest on and where it differs most. Prices compare the same home type and bedrooms you searched for.
+
 ## 30 December 2026, second update
 - Search by neighbourhood name. Typing a place such as Clapham or Crouch End opens the postcode district it is centred in, drops a pin there, and offers similarly named places. Names come from Ordnance Survey Open Names, looked up live. After four letters the search box suggests matching places as you type. A name with a typing slip near the end, such as “Claphm”, gets a “Did you mean” list.
 

@@ -1217,6 +1217,7 @@ body.wizopen .mkey,.mkey:empty{display:none}
 #list-body td:first-child button,.top5 .link{min-height:32px}
 .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important}
 .top5 .note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.sim{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:8px}.sim li{background:var(--soft);border-radius:12px;padding:10px 12px}.sim .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sim .link{font-size:17px;font-weight:700}.sim .pr{font-weight:700;white-space:nowrap}.sim .sub{display:block;color:var(--muted);font-size:13px;line-height:1.4;margin-top:2px}
 .bigt{margin:6px 0 4px;font-size:15px;color:var(--muted)}.bigt b{font-size:30px;letter-spacing:-.02em;color:var(--ink);margin-right:4px}.bigt small{display:block;font-size:12.5px}
 .adj{margin:8px 0}.adj>summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center}
 #list-body td:first-child button{font-size:17px;font-weight:650;letter-spacing:-.01em}#list-body .sub{display:block;color:var(--muted);font-size:13px;font-weight:400}
@@ -1954,8 +1955,8 @@ function voteHTML(a, isD) {
     + '<p class="note">General election, 4 July 2024, for the Westminster ' + (list.length > 1 ? "constituencies" : "constituency") + " most homes here fall in; the five largest parties by votes are shown. Later by-elections and council elections are not included. Shown for information only and not used in any score, filter or ranking. Source: UK Parliament.</p>";
 }
 // The area panel is long, so each section folds. The headline sections start open; the rest open on a tap and stay as the reader left them.
-const FOLD_OPEN = /^(Monthly cost|Trade-offs|Median sold price by type|Median monthly rent|Journeys|At your pin|Postcode report|Check a property|Questions to ask)/, FOLD = {};
-{ const plain = renderDetail; renderDetail = function (rows) { plain(rows); const a = AREAS[state.level].find(x => x.key === state.sel), first = a && [...$("detail").children].find(c => c.tagName === "H3"); if (first) first.insertAdjacentHTML("beforebegin", "<h3>Your travel over a year</h3>" + yearHTML(a) + tradeHTML(a, rows)); scoreWhy(rows); foldDetail(); }; }
+const FOLD_OPEN = /^(Monthly cost|Similar areas|Trade-offs|Median sold price by type|Median monthly rent|Journeys|At your pin|Postcode report|Check a property|Questions to ask)/, FOLD = {};
+{ const plain = renderDetail; renderDetail = function (rows) { plain(rows); const a = AREAS[state.level].find(x => x.key === state.sel), first = a && [...$("detail").children].find(c => c.tagName === "H3"); if (first) first.insertAdjacentHTML("beforebegin", "<h3>Your travel over a year</h3>" + yearHTML(a) + tradeHTML(a, rows) + similarHTML(a)); scoreWhy(rows); foldDetail(); }; }
 // Opens a score up: for each thing that matters, this area's real figure, how it scores, its weight and the points it adds.
 const SCORE_FMT = {commute: v => v + " min", cost: v => gbp(Math.round(v)) + " a month", schools: v => metres(v) + " to good schools", green: v => metres(v) + " to a park", safety: v => vsTxt(v) + " typical crime", quiet: v => v + "% near loud roads", station: v => metres(v) + " to a station"};
 // Trade-offs in plain words: what you would gain and give up by choosing a different area instead of this one.
@@ -2000,6 +2001,31 @@ function whoHTML(a, ppl) {
   if (p1.t == null || p2.t == null) return '<p class="note"><b>Who compromises:</b> not known, because one journey time is missing.</p>';
   const dt = p1.t - p2.t, dh = p1.h - p2.h, long = dt > 0 ? "Person one" : "Person two", over = [[p1, state.maxMin, "Person one"], [p2, state.maxMin2, "Person two"]].filter(x => x[1] && x[0].t > x[1]).map(x => x[2] + " is " + (x[0].t - x[1]) + " min over their limit");
   return '<p class="note"><b>Who compromises:</b> ' + (dt === 0 ? "both travel " + p1.t + " min each way" : long + " travels " + Math.abs(dt) + " min longer each way (" + Math.max(p1.t, p2.t) + " against " + Math.min(p1.t, p2.t) + ")") + (dh === 0 ? ", and the same hours over a year" : "; over a year " + (dh > 0 ? "person one" : "person two") + " spends " + Math.abs(dh) + " more hours travelling (" + p1.h + " against " + p2.h + ")") + "." + (over.length ? " " + over.join("; ") + "." : " Both are within any limits set.") + "</p>";
+}
+// Similar areas: other areas most like this one in what is nearby and how it connects, at a lower price, inside your budget, or at any price.
+// "Alike" is measured on up to eight things already on the map. Each is turned into a rank among the same kind of area, and the average gap in rank is the difference.
+const SIM_F = [["station", a => a.am && a.am.st, metres], ["supermarket", a => a.am && a.am.sup, metres], ["park", a => a.am && a.am.park, metres],
+  ["restaurants and cafés", a => a.food && a.food[0] != null ? Math.max(a.food[0], 50) : null, metres], ["pubs and bars", a => a.food && a.food[2] != null ? Math.max(a.food[2], 50) : null, metres],
+  ["journey", a => tripMin(a, state.dest || "bank"), v => v + " min"], ["recorded crime", a => crimeVs(a), v => Math.round(Math.abs(v - 1) * 100) + "% " + (v >= 1 ? "above" : "below") + " London’s typical"],
+  ["share of flats", a => { const C = window.LHM_CENSUS, r = C && C.areas[(state.level === "district" ? "d:" : "b:") + a.key]; return r ? r[3] : null; }, v => Math.round(v) + "% flats"]];
+function similarTo(a) {
+  const pool = AREAS[state.level].filter(x => !!x.cb === !!a.cb), ranks = SIM_F.map(([, f]) => { const v = pool.map(x => [x, f(x)]).filter(y => y[1] != null).sort((p, q) => p[1] - q[1]), m = new Map(); v.forEach((y, i) => m.set(y[0], v.length > 1 ? i / (v.length - 1) : 0)); return m; });
+  return pool.filter(x => x !== a).map(x => { const gaps = []; SIM_F.forEach(([n], i) => { const p = ranks[i].get(a), q = ranks[i].get(x); if (p != null && q != null) gaps.push([n, Math.abs(p - q), i]); }); if (gaps.length < 5) return null;
+    gaps.sort((p, q) => p[1] - q[1]); return {x, alike: Math.round((1 - gaps.reduce((t, g) => t + g[1], 0) / gaps.length) * 100), near: gaps.slice(0, 2), far: gaps[gaps.length - 1], n: gaps.length}; }).filter(Boolean);
+}
+function similarHTML(a) {
+  if (state.mode === "trend") return ""; const rent = state.mode === "rent", p = priceOf(a), how = state.sim || "less";
+  const lo = rent ? RENT_STOPS[state.rentMin] : BUY_STOPS[state.buyMin], hi = rent ? RENT_STOPS[state.rent] : BUY_STOPS[state.buy], f = rent ? v => gbp(v) + " a month" : short;
+  const sel = '<label class="how" style="margin:0 0 8px">Show <select id="sim-how" aria-label="Which similar areas to show">' + [["less", "areas that cost less"], ["budget", "areas in my price range"], ["any", "areas at any price"]].map(([v, n]) => '<option value="' + v + '"' + (v === how ? " selected" : "") + ">" + n + "</option>").join("") + "</select></label>";
+  if (p == null && how === "less") return "<h3>Similar areas</h3>" + sel + '<p class="note" style="margin-top:0">No price figure here to compare with, so cheaper areas cannot be picked out. Choose another option above.</p>';
+  const all = similarTo(a).map(o => ({...o, p: priceOf(o.x)})).filter(o => o.p != null && !(o.x.now && o.x.now.A && o.x.now.A[1] < THIN && !rent));
+  const list = all.filter(o => how === "less" ? o.p <= p * .9 : how === "budget" ? o.p >= lo && o.p <= hi : true).filter(o => o.alike >= 70).sort((m, n) => n.alike - m.alike).slice(0, 5);
+  const fmt = i => SIM_F[i][2], val = (x, i) => { const v = SIM_F[i][1](x); return v == null ? "" : fmt(i)(v); };
+  const what = rent ? (state.beds === "any" ? "rent" : "rent for a " + BED_NAME[state.beds]) : (state.type === "A" && !state.bbeds ? "typical sale price" : "price for a " + buyWhat());
+  if (!list.length) return "<h3>Similar areas</h3>" + sel + '<p class="note" style="margin-top:0">No ' + (a.cb ? "commuter area" : "London area") + " is at least 70% alike " + (how === "less" ? "and at least a tenth cheaper" : how === "budget" ? "and inside your price range (" + f(lo) + " to " + f(hi) + ")" : "") + ". Try another option above.</p>";
+  return "<h3>Similar areas</h3>" + sel + '<ul class="sim">' + list.map(o => '<li><div class="hd"><button class="link" data-go="' + esc(o.x.key) + '">' + esc(o.x.name) + '</button><span class="pr num">' + f(o.p) + "</span></div><span class=\"sub\">" + (state.level === "district" && o.x.b ? esc(o.x.b) + " · " : "") + o.alike + "% alike" + (p != null && Math.abs(o.p - p) >= (rent ? 25 : 5000) ? " · " + f(Math.abs(o.p - p)).replace(" a month", "") + (o.p < p ? " less" : " more") + (rent ? " a month" : "") : "") + "</span>"
+    + '<span class="sub">Closest on ' + o.near.map(g => g[0] + " (" + val(o.x, g[2]) + ", here " + val(a, g[2]) + ")").join(" and ") + (o.far[1] >= .2 ? ". Differs most on " + o.far[0] + " (" + val(o.x, o.far[2]) + ", here " + val(a, o.far[2]) + ")" : "") + ".</span></li>").join("") + "</ul>"
+    + '<p class="note">“Alike” compares ' + esc(a.name) + " with every other " + (a.cb ? "commuter area" : "London " + (state.level === "district" ? "postcode district" : "borough")) + " on up to eight things: typical distance to a station, supermarket, park, restaurant or café, and pub or bar; the journey to " + esc(destShort(state.dest || "bank")) + "; recorded crime; and the share of homes that are flats. It cannot measure character, how busy the streets feel, or what the shops are. Prices compare the " + what + " in each area" + (!rent && state.type === "A" && !state.bbeds ? "; set a property type or bedrooms in Filters for a fairer comparison, because areas of small flats look cheaper than areas of houses" : "") + ". Areas with fewer than " + THIN + " sales are left out.</p>";
 }
 function tradeHTML(a, rows) {
   if (state.mode === "trend" || !rows) return ""; const p = priceOf(a), dest = state.dest || "bank", t = tripMin(a, dest), c = crimeVs(a); if (p == null) return "";
@@ -2457,6 +2483,7 @@ function start(saved) {
       lookupPlace(v); return; }
     e.target.value = ""; if (!AREAS[state.level].includes(a)) { state.level = state.level === "borough" ? "district" : "borough"; fillFind(); } state.min = false; select(a.key, true); });
   $("detail").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) select(g.dataset.go, true); });
+  $("detail").addEventListener("change", e => { if (e.target.id === "sim-how") { state.sim = e.target.value; render(); } });
   $("detail").addEventListener("click", e => { const d = e.target.closest("[data-drill]"), u = e.target.closest("[data-up]"); if (d) drill(d.dataset.drill); else if (u) climb(u.dataset.up);
     else if (e.target.closest("#home-btn")) { const id = (state.level === "district" ? "d:" : "b:") + state.sel; state.home = state.home === id ? "" : id; render(); }
     else if (e.target.closest("#star-btn")) { const id = (state.level === "district" ? "d:" : "b:") + state.sel, i = state.star.indexOf(id); if (i >= 0) state.star.splice(i, 1); else { if (state.star.length >= 6) state.star.shift(); state.star.push(id); } render(); } });
