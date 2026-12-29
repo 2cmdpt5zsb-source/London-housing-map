@@ -8,6 +8,7 @@ After an independent review of the live site:
 - Travel cost uses one rule everywhere: the cheaper of pay as you go for your office days and a monthly Travelcard, or your own yearly figure. London pay-as-you-go fares added.
 - After the first-visit form with a destination, results rank by your priorities.
 - The at-a-glance price matches the home type and bedrooms you searched for; journey times say they are from the middle of the area.
+- Buying costs: a “Cash needed to buy” figure (deposit plus stamp duty); a buyer-type choice (first-time buyer, moving home, additional property); stamp duty checked against GOV.UK’s rates and worked examples; the mortgage rate now defaults to the Bank of England’s average quoted rate for your deposit (November 2026) instead of a fixed 4.5%.
 - Fixed: shortlist values on phones, council tax bands in commuter towns, the source under rent tiles, a stale postcode report after a failed search, tabs keeping scroll position, a contradictory crime note, the budget comparison in Check a property.
 
 ## 30 December 2026, second update
