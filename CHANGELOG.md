@@ -1,6 +1,6 @@
 # Change log
 
-## 30 December 2026, second update (awaiting approval)
+## 30 December 2026, second update
 - New “Homes and households” section for every area in London and the commuter belt, from the 2021 Census: owning and renting, flats, car ownership, living alone, households with children.
 - Public electric car chargers for each council, with the rate per 100,000 people against England, under “Your council”.
 
