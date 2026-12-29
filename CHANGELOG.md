@@ -1,6 +1,9 @@
 # Change log
 
-## 29 December 2026, second update (awaiting approval)
+## 30 December 2026 (awaiting approval)
+- London flood figures replaced with Environment Agency flood zones 2 and 3, the same source as the commuter belt. The old figures showed 0% for riverside districts such as SE1. The zones ignore defences such as the Thames Barrier, and the page says so.
+
+## 29 December 2026, second update
 - Commuter belt: price per m², floor-area bands, bedroom prices, energy cost and nearby sales with price per m².
 - Commuter belt: parks, bus stops, nurseries, neighbourhood crime in the postcode report.
 - Commuter belt: flood zones, surface-water risk, air quality and road and rail noise, from national sources and worded separately from London.
