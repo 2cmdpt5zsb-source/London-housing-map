@@ -1,5 +1,15 @@
 # Change log
 
+## 31 December 2026 (awaiting approval)
+After an independent review of the live site:
+- The map opens on Buy; Price change is the third tab.
+- Area panel: the main sections stay up front and the rest sit under “More about this area”.
+- Commuter towns use the journey time of their best-connected district and say so, with the longest time elsewhere in town.
+- Travel cost uses one rule everywhere: the cheaper of pay as you go for your office days and a monthly Travelcard, or your own yearly figure. London pay-as-you-go fares added.
+- After the first-visit form with a destination, results rank by your priorities.
+- The at-a-glance price matches the home type and bedrooms you searched for; journey times say they are from the middle of the area.
+- Fixed: shortlist values on phones, council tax bands in commuter towns, the source under rent tiles, a stale postcode report after a failed search, tabs keeping scroll position, a contradictory crime note, the budget comparison in Check a property.
+
 ## 30 December 2026, second update
 - New “Homes and households” section for every area in London and the commuter belt, from the 2021 Census: owning and renting, flats, car ownership, living alone, households with children.
 - Public electric car chargers for each council, with the rate per 100,000 people against England, under “Your council”.
