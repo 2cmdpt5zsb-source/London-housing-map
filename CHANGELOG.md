@@ -2,6 +2,7 @@
 
 ## 30 December 2026, second update (awaiting approval)
 - New “Homes and households” section for every area in London and the commuter belt, from the 2021 Census: owning and renting, flats, car ownership, living alone, households with children.
+- Public electric car chargers for each council, with the rate per 100,000 people against England, under “Your council”.
 
 ## 30 December 2026
 - London flood figures replaced with Environment Agency flood zones 2 and 3, the same source as the commuter belt. The old figures showed 0% for riverside districts such as SE1. The zones ignore defences such as the Thames Barrier, and the page says so.
