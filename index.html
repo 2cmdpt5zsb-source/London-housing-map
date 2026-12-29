@@ -782,7 +782,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .livenote{color:var(--accent)!important;font-weight:600}
 .kind{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;padding:8px 10px;border-radius:10px;font-size:12.5px;color:var(--muted)}
 .kind b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#fff;border-radius:6px;padding:2px 7px}
-.kind.must{background:#fdeeee}.kind.must b{background:#b3261e}
+.kind.must{background:var(--soft)}.kind.must b{background:var(--ink)}
 .kind.nice{background:var(--accent-soft);margin-top:14px}.kind.nice b{background:var(--accent)}
 .kind span{grid-column:1/-1;grid-row:2}.kind .link{grid-column:3;grid-row:1}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.tags:empty{display:none}
@@ -847,7 +847,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
         <div class="seg" id="w-mode"><button type="button" data-v="buy" aria-pressed="true">Buy</button><button type="button" data-v="rent" aria-pressed="false">Rent</button></div></div>
       <div class="field"><span class="lab" id="w-budget-lab">Budget</span>
         <div class="two"><select id="w-min" aria-label="Budget from"></select><span>to</span><select id="w-max" aria-label="Budget to"></select></div></div>
-      <div class="field" id="w-bbeds-f"><label class="lab" for="w-bbeds">Bedrooms (an estimate; prices show a range)</label><select id="w-bbeds"><option value="">Any number</option><option value="1">1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 or more</option></select></div>
+      <div class="field" id="w-bbeds-f"><label class="lab" for="w-bbeds">Bedrooms</label><select id="w-bbeds"><option value="">Any number</option><option value="1">1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 or more</option></select></div>
       <div class="field"><span class="lab">Where do you travel to, and how long is too long?</span>
         <div class="two"><select id="w-dest" aria-label="Journey destination"></select><select id="w-mins" aria-label="Longest journey"></select></div>
         <input class="stpick" id="w-dest-pick" list="stn-list" placeholder="Type a station name" aria-label="Station for the first journey" hidden>
@@ -887,7 +887,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
         </div>
       </div>
       <div class="field" id="f-bbeds" hidden>
-        <span class="lab">Bedrooms (an estimate; prices show a range)</span>
+        <span class="lab">Bedrooms</span>
         <div class="chips" data-key="bbeds">
           <button data-v="" aria-pressed="true">Any</button>
           <button data-v="1" aria-pressed="false">1</button>
@@ -1013,6 +1013,7 @@ details.more{border-top:1px solid var(--line);padding-top:10px}details.more>summ
 ul.trade{margin:0 0 6px;padding-left:18px}ul.trade li{margin:0 0 6px}ul.trade .link{font-weight:700}
 .top5{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}.top5 ol{margin:0;padding-left:20px}.top5 li{margin:0 0 10px}.top5 .link{font-weight:700;font-size:15px}.top5 .fit{display:block;font-size:14px;line-height:1.35;margin:1px 0 2px}.top5 .pro,.top5 .con,.top5 .why{display:block;font-size:13px;line-height:1.35}.top5 .pro{color:#1f6b3a}.top5 .con{color:#8a4b12}
 small.unc,#list-head th small{display:block;font-weight:400;font-size:11px;color:var(--muted);line-height:1.25;white-space:normal}
+details.note.warn summary{cursor:pointer}
 .note.warn{background:#fbf3e4;border:1px solid #ecdcb8;border-radius:10px;padding:8px 10px;color:#5c4a1f}
 .detail h3{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
 .detail p.note{font-size:12px;color:var(--muted);margin:8px 0 0}
@@ -1101,7 +1102,7 @@ small.unc,#list-head th small{display:block;font-weight:400;font-size:11px;color
 .about{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:10px}
 .about p{margin:0}
 .about strong,.about h3{color:var(--ink)}
-@media (max-width:720px){.panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:46%}.panel.min{max-height:none;top:auto;bottom:8px}.detail h2{font-size:34px}.detail h2.long{font-size:24px}.pbody{padding:12px 14px}}
+@media (max-width:720px){.panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:54%}.panel.read{max-height:76%}.panel.read .mhead{display:none}.prow.alt{display:none}.panel.min{max-height:none;top:auto;bottom:8px}.detail h2{font-size:34px}.detail h2.long{font-size:24px}.pbody{padding:12px 14px}}
 </style>
   <aside class="panel float" id="panel" aria-label="Selected area">
     <div class="ptabs"><div role="tablist" aria-label="Panel" style="display:contents">
@@ -1121,7 +1122,7 @@ small.unc,#list-head th small{display:block;font-weight:400;font-size:11px;color
         <div id="limit"></div>
         <div class="rankby" id="rankby" role="group" aria-label="Rank by"><button data-by="0" aria-pressed="true">Best match, then price</button><button data-by="1" aria-pressed="false">Main monthly costs</button><button data-by="2" aria-pressed="false">My priorities</button></div>
         <h3 id="list-title">All areas</h3>
-        <p class="note warn" id="bed-warn" hidden>Bedroom prices are estimates. Sales do not record bedrooms, so they are worked out from the rooms and floor area on the energy certificate, for 2023 and 2024 sales. Checked against the 2021 Census, borough by borough, about 6 homes in 100 end up in the wrong bedroom group (the earlier method misplaced about 18). Each price shows the range the middle half of sales fell in. Price by floor area, in each area’s “Value for space”, is measured rather than estimated.</p>
+        <details class="note warn" id="bed-warn" hidden><summary><b>Bedroom prices are estimates</b>, shown with the range most sales fell in.</summary><p style="margin:6px 0 0">Sales records do not say how many bedrooms a home has, so the number is worked out from the rooms and floor area on its energy certificate, for sales in 2023 and 2024. Checked against the 2021 Census borough by borough, about 6 homes in 100 land in the wrong bedroom group. Prices by floor area, under “Value for space” in each area, are measured rather than estimated.</p></details>
         <table><thead id="list-head"></thead><tbody id="list-body"></tbody></table>
         <button class="link" id="list-more" style="margin-top:10px" hidden></button>
       </section>
@@ -1503,7 +1504,7 @@ function render() {
   $("near-reset").hidden = !nearCount(); $("base-sel").value = state.base; $("since").hidden = state.mode !== "trend"; $("trend-lab").textContent = "Price change since " + state.base;
   $("filters").hidden = !state.filters; $("filter-btn").setAttribute("aria-expanded", state.filters);
   const fc = filterCount(); $("filter-count").hidden = !fc; $("filter-count").textContent = fc;
-  $("panel").classList.toggle("min", state.min); $("panel-min").textContent = state.min ? "+" : "–"; $("panel-min").setAttribute("aria-expanded", !state.min);
+  $("panel").classList.toggle("min", state.min); $("panel").classList.toggle("read", state.tab !== "area"); $("panel-min").textContent = state.min ? "+" : "–"; $("panel-min").setAttribute("aria-expanded", !state.min);
   document.querySelectorAll(".ptabs [data-p]").forEach(t => t.setAttribute("aria-selected", t.dataset.p === state.tab));
   $("detail").hidden = state.tab !== "area"; $("list").hidden = state.tab !== "list"; $("short").hidden = state.tab !== "star"; $("about").hidden = state.tab !== "about";
   $("star-tab").textContent = "Shortlist" + (state.star.length ? " (" + state.star.length + ")" : "");
@@ -1529,7 +1530,7 @@ function render() {
     $("map-title").textContent = best ? "Best compromise: " + best.a.name + ", scoring " + (best.duo.a ?? "–") + " for person one and " + (best.duo.b ?? "–") + " for person two" : "Set what matters to each person";
     $("map-sub").textContent = "Coloured by the lower of the two people's scores out of 100, among " + (fit.length >= 3 ? "the " + fit.length + " areas that meet your shared criteria" : "all areas, because fewer than three meet every shared criterion") + ".";
   } else if (nc > (m === "trend" ? 0 : 1)) {
-    $("map-title").textContent = fit.length + " " + levelWord(fit.length) + (fit.length === 1 ? " meets " : " meet ") + (nc === 1 ? "your one criterion" : "all " + nc + " of your criteria") + (nearN ? ", " + nearN + " miss just one" : "");
+    $("map-title").textContent = fit.length + " " + levelWord(fit.length) + (fit.length === 1 ? " meets " : " meet ") + "everything you chose" + (nearN ? "; " + nearN + (nearN === 1 ? " misses" : " miss") + " by one thing" : "");
     $("map-sub").textContent = (m === "trend" ? "Coloured by like-for-like price change since " + state.base : m === "buy" ? "Coloured by the " + (state.bbeds ? "estimated" : "median sold") + " price of a " + buyWhat() : "Coloured by the median monthly rent for a " + BED_NAME[state.beds]) + ". Paler areas miss one criterion; white areas miss more.";
   } else if (m === "trend") {
     const up = fit.filter(r => r.v > 0).length, down = fit.filter(r => r.v < 0).length;
@@ -1640,7 +1641,7 @@ function monthly(price) { const m = state.mort, loan = price * (1 - m.dep / 100)
 function verdictHTML(row) {
   if (!row || !row.crit.length) return "";
   const n = row.crit.length, bad = row.bad.length;
-  return '<div class="verdict ' + (bad ? "no" : "yes") + '"><b>' + (bad ? "Misses " + bad + " of your " + n + (n === 1 ? " criterion" : " criteria") : n === 1 ? "Meets your criterion" : "Meets all " + n + " of your criteria") + "</b><ul>"
+  return '<div class="verdict ' + (bad ? "no" : "yes") + '"><b>' + (bad ? (n === 1 ? "Misses your one criterion" : "Misses " + bad + " of your " + n + " criteria") : n === 1 ? "Meets your criterion" : "Meets all " + n + " of your criteria") + "</b><ul>"
     + row.crit.map(c => "<li><i class=\"" + (c.ok ? "y" : "n") + '" aria-hidden="true">' + (c.ok ? "✓" : "✗") + "</i><div>" + esc(c.label) + " <span>· " + esc(c.why) + "</span></div></li>").join("") + "</ul></div>";
 }
 function soldHTML(a) {
