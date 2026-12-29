@@ -10,3 +10,5 @@ for r in rows[1:]: crime[r[0]] += sum(int(r[i]) for i in cols)
 pop = {r["GEOGRAPHY_CODE"]: (int(r["OBS_VALUE"]), r["GEOGRAPHY_NAME"]) for r in csv.DictReader(open(f"{work}/crime/pop.csv"))}
 rate = {k: round(v / pop[k][0] * 1000) for k, v in crime.items() if pop[k][0] >= 300 and not pop[k][1].startswith("City of London")}
 json.dump({"months": [months[0], months[-1]], "r": rate}, open(out, "w"), separators=(",", ":")); print(len(rate), "neighbourhoods")
+# Commuter belt neighbourhoods are added to the same blob under "b" from the police.uk counts tools/belt_crime.py caches
+# (police/lsoa_counts.json) divided by ONS mid-2025 residents, for every neighbourhood holding a commuter-district postcode.
