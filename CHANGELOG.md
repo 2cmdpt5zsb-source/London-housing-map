@@ -1,6 +1,6 @@
 # Change log
 
-## 29 December 2026, second update (awaiting approval)
+## 29 December 2026, second update
 After a second independent review and a separate design review:
 - Phones: the panel is now a sheet with three heights (handle only, half, full screen). Drag or tap the handle. London stays in view above it, with a slim colour key.
 - First screen shows only the form, with one main button. The header is just the name and search; the region and borough/postcode switches moved into Filters.
