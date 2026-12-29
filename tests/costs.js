@@ -12,7 +12,14 @@ const { chromium } = require('playwright'), path = require('path');
     // Stamp duty, main home in England: 0% to £125k, 2% to £250k, 5% to £925k, 10% to £1.5m, 12% above
     state.cost.ftb = false; eq("duty 125k", sdlt(125000), 0); eq("duty 250k", sdlt(250000), 2500); eq("duty 500k", sdlt(500000), 15000); eq("duty 1m", sdlt(1000000), 43750); eq("duty 2m", sdlt(2000000), 153750);
     // First-time buyer relief: 0% to £300k, 5% to £500k; no relief above £500k
-    state.cost.ftb = true; eq("ftb 300k", sdlt(300000), 0); eq("ftb 450k", sdlt(450000), 7500); eq("ftb 600k", sdlt(600000), 20000); state.cost.ftb = false;
+    eq("gov.uk example 295k", sdlt(295000), 4750);   // worked example on gov.uk/stamp-duty-land-tax/residential-property-rates
+    // Additional property: 5% on top of every band from £40,000. gov.uk example: £300,000 = £20,000
+    state.cost.extra = true; eq("additional 300k", sdlt(300000), 20000); eq("additional 39k", sdlt(39000), 0); state.cost.extra = false;
+    // Published check figure for the repayment formula: £100,000 at 5% over 25 years = £584.59
+    state.mort = {dep: 0, rate: 5, term: 25}; eq("mortgage 100k", monthly(100000), 584.59, 0.01); state.mort = {dep: 10, rate: 5, term: 25};
+    // Bank of England averages apply only when the rate is left on automatic
+    state.mort.auto = true; eq("auto rate 10% deposit", mRate(), 5.55, 0.001); state.mort.dep = 25; eq("auto rate 25% deposit", mRate(), 5.30, 0.001); state.mort = {dep: 10, rate: 5, term: 25};
+    state.cost.ftb = true; eq("gov.uk ftb example 500k", sdlt(500000), 10000); eq("ftb 300k", sdlt(300000), 0); eq("ftb 450k", sdlt(450000), 7500); eq("ftb 600k", sdlt(600000), 20000); state.cost.ftb = false;
     // Yearly travel hours: minutes each way x 2 x office days x weeks. 3 days x 46 weeks = 138 days (the Peterborough test case pattern)
     eq("year hours", yearHours(92, {days: 3, weeks: 46}), 423); eq("year hours 34", yearHours(34, {days: 3, weeks: 46}), 156); if (yearHours(null, {days: 3, weeks: 46}) !== null) f.push("unknown journey must stay unknown");
     // Cost per office day from a typed yearly ticket: £8,584 over 138 days = £62.20 (the Peterborough test case figure)
