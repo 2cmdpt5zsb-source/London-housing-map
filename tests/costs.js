@@ -18,7 +18,7 @@ const { chromium } = require('playwright'), path = require('path');
     // Published check figure for the repayment formula: £100,000 at 5% over 25 years = £584.59
     state.mort = {dep: 0, rate: 5, term: 25}; eq("mortgage 100k", monthly(100000), 584.59, 0.01); state.mort = {dep: 10, rate: 5, term: 25};
     // Bank of England averages apply only when the rate is left on automatic
-    state.mort.auto = true; eq("auto rate 10% deposit", mRate(), 5.55, 0.001); state.mort.dep = 25; eq("auto rate 25% deposit", mRate(), 5.30, 0.001); state.mort = {dep: 10, rate: 5, term: 25};
+    state.mort.auto = true; eq("auto rate 10% deposit", mRate(), 5.55, 0.001); state.mort.dep = 25; eq("auto rate 25% deposit", mRate(), 5.30, 0.001); state.mort.dep = 5; eq("auto rate 5% deposit, 2-year fix", mRate(), 5.82, 0.001); state.mort = {dep: 10, rate: 5, term: 25};
     state.cost.ftb = true; eq("gov.uk ftb example 500k", sdlt(500000), 10000); eq("ftb 300k", sdlt(300000), 0); eq("ftb 450k", sdlt(450000), 7500); eq("ftb 600k", sdlt(600000), 20000); state.cost.ftb = false;
     // Yearly travel hours: minutes each way x 2 x office days x weeks. 3 days x 46 weeks = 138 days (the Peterborough test case pattern)
     eq("year hours", yearHours(92, {days: 3, weeks: 46}), 423); eq("year hours 34", yearHours(34, {days: 3, weeks: 46}), 156); if (yearHours(null, {days: 3, weeks: 46}) !== null) f.push("unknown journey must stay unknown");

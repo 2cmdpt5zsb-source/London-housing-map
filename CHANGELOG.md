@@ -1,6 +1,18 @@
 # Change log
 
-## 31 December 2026 (awaiting approval)
+## 29 December 2026, second update (awaiting approval)
+After a second independent review and a separate design review:
+- Phones: the panel is now a sheet with three heights (handle only, half, full screen). Drag or tap the handle. London stays in view above it, with a slim colour key.
+- First screen shows only the form, with one main button. The header is just the name and search; the region and borough/postcode switches moved into Filters.
+- “Your top 5” and the results are cards and simple rows: area, price, journey, one line of context. One style for anything selected. Larger tap targets.
+- Monthly cost leads with one total; the inputs sit under “Adjust”.
+- Shortlist shows the main rows first; values no longer run off the side on a computer.
+- The first-visit form asks whether you are a first-time buyer, so stamp duty and cash needed are right from the start.
+- Mortgage default with a 5% deposit is now a 2-year fix (Bank of England series IUM2WTL), so the product no longer changes with the deposit.
+- Commuter towns: a town’s journey time now comes from a district timed door to door where one exists; London + commuter belt shows a separate top 5 for commuter areas; more pay-as-you-go fares found by asking TfL station to station.
+- Fixed: a typed asking price being treated as rent in “Check a property”; the map key citing sale prices in rent view; an old pin staying after a failed postcode search; “Just explore the map” keeping a price filter; the map key and results giving different totals; a date written as 31 December that should have read 29 December.
+
+## 29 December 2026
 After an independent review of the live site:
 - The map opens on Buy; Price change is the third tab.
 - Area panel: the main sections stay up front and the rest sit under “More about this area”.
