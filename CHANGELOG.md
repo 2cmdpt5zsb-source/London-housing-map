@@ -1,6 +1,6 @@
 # Change log
 
-## 30 December 2026, third update (awaiting approval)
+## 30 December 2026, third update
 - Similar areas. Each area page lists up to five areas most like it that cost less, sit in your price range, or at any price. “Alike” compares what is nearby (station, supermarket, park, restaurants, pubs), the journey, recorded crime and the share of flats; each suggestion says what it is closest on and where it differs most. Prices compare the same home type and bedrooms you searched for.
 
 ## 30 December 2026, second update
