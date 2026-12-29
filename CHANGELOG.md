@@ -1,6 +1,6 @@
 # Change log
 
-## 29 December 2026, second update (awaiting approval)
+## 29 December 2026, second update
 - Commuter belt: price per m², floor-area bands, bedroom prices, energy cost and nearby sales with price per m².
 - Commuter belt: parks, bus stops, nurseries, neighbourhood crime in the postcode report.
 - Commuter belt: flood zones, surface-water risk, air quality and road and rail noise, from national sources and worded separately from London.
