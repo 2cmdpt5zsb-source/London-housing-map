@@ -27,14 +27,15 @@ env = {}
 for name in ("flood", "air", "noise"):
     L = load(name)
     if not L: continue
-    for k, v in L["areas"].items(): env.setdefault(k, {}).update({a: b for a, b in v.items() if b is not None})
-    env.setdefault("meta", {})[name] = L["meta"]; print(name, len(L["areas"]), "areas", list(L["areas"].items())[0])
+    for k, v in L["areas"].items(): env.setdefault(k, {}).update({a: b for a, b in v.items() if b is not None and a in ("flood", "surf", "pm25", "road", "rail")})
+    pass; print(name, len(L["areas"]), "areas", list(L["areas"].items())[0])
 if env: put("window.LHM_BELTENV=", env)
 F = load("fares")
 if F:
     B, _, _ = get("window.LHM_BELT="); out = {}
     for x in B["districts"]:
-        r = {k.split("|")[1]: [v["peak"], v["off"]] for k, v in F.items() if k.split("|")[0] == x["id"] and v and v.get("peak") and v.get("off")}
+        # fare = the journey's total (rail plus any bus leg); off-peak = off-peak rail fare plus the same bus leg
+        r = {k.split("|")[1]: [v["total"], v["off"] + v["total"] - v["peak"]] for k, v in F.items() if k.split("|")[0] == x["id"] and v and v.get("peak") and v.get("off") and v.get("total") and v["total"] >= v["peak"]}
         if r: out["d:" + x["id"]] = r
     for t, ds in TOWNS.items():   # a town's fare to a destination: the middle value of its districts that have one
         r = {}

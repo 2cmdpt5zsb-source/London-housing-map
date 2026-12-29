@@ -11,11 +11,16 @@ Method: both layers are read through the publisher's OGC Web Map Service as
 4 m pixels on the British National Grid (EPSG:27700), anti-aliasing off, so each
 pixel carries exactly one class colour.  A district's figure is the share of its
 pixels in each class (= share of its area).  Nothing is modelled or invented:
-a district with no pixels gets null.
+a district with no pixels gets null.  A third layer, Risk of Flooding from Rivers
+and Sea (takes defences into account), is counted too but only written to
+flood_detail.json.  Flood zones are also split by the layer's flood_source
+(river / sea / river and sea) because the London page figures turn out to track
+the river-source zones only (see NOTES_flood.md).
 
 Steps (each caches its result, so a rerun does not download again):
-  python3 -I tools/belt_flood.py fetch   OUT   # WMS tiles -> OUT/dl/wms/
+  python3 -I tools/belt_flood.py fetch   OUT   # WMS tiles -> OUT/dl/wms/{fz,sw,rs}/
   python3 -I tools/belt_flood.py count   OUT   # OUT/counts.json
+  python3 -I tools/belt_flood.py check   OUT [keys]  # exact polygon areas for a few districts
   python3 -I tools/belt_flood.py report  OUT   # OUT/../flood.json + validation
 OUT is the working folder (downloads go to OUT/dl, never next to this script).
 Needs: numpy, shapely, pillow, pyproj.
@@ -38,21 +43,28 @@ SW_LAYER = "rofsw"
 RS_WMS = "https://environment.data.gov.uk/spatialdata/nafra2-risk-of-flooding-from-rivers-and-sea/wms"
 RS_LAYER = "rofrs_4band"
 
-# Fill-only copy of the publisher's style for the flood zones layer.  The published
-# default style draws a grey hairline (#6e6e6e) round every polygon, which hides the
-# class of the pixels under it; this style keeps the publisher's two fill colours and
-# filter (flood_zone = FZ3 / FZ2) and drops the outline.
+# Flood zones are drawn with our own fill-only style (the standard WMS "sld_body" option) for two
+# reasons.  (1) The published default style draws a grey hairline (#6e6e6e) round every polygon,
+# which hides the class of the pixels under it.  (2) We need the zone AND the layer's own
+# "flood_source" attribute (river / sea / river and sea), which the default style does not show.
+# The colours below are ours and only label the classes; the filters use the publisher's attributes.
+FZ_CLASSES = [  # code, flood_zone, flood_source, colour
+    (1, "FZ2", "river", "#010101"), (2, "FZ2", "river and sea", "#020202"), (3, "FZ2", "sea", "#030303"),
+    (4, "FZ3", "river", "#040404"), (5, "FZ3", "river and sea", "#050505"), (6, "FZ3", "sea", "#060606"),
+    (7, "FZ2", "unknown", "#070707"), (8, "FZ3", "unknown", "#080808")]
+FZ_ELSE = (9, "#090909")    # any zone/source value not listed above: counted as "unexpected" and reported
 FZ_SLD = (
     '<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" '
     'xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>' + FZ_LAYER + '</Name>'
-    '<UserStyle><FeatureTypeStyle>'
-    '<Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>flood_zone</ogc:PropertyName>'
-    '<ogc:Literal>FZ3</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><PolygonSymbolizer><Fill>'
-    '<CssParameter name="fill">#394386</CssParameter></Fill></PolygonSymbolizer></Rule>'
-    '<Rule><ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>flood_zone</ogc:PropertyName>'
-    '<ogc:Literal>FZ2</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter><PolygonSymbolizer><Fill>'
-    '<CssParameter name="fill">#9bcffb</CssParameter></Fill></PolygonSymbolizer></Rule>'
-    '</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>')
+    '<UserStyle><FeatureTypeStyle>' + "".join(
+        '<Rule><ogc:Filter><ogc:And><ogc:PropertyIsEqualTo><ogc:PropertyName>flood_zone</ogc:PropertyName>'
+        '<ogc:Literal>%s</ogc:Literal></ogc:PropertyIsEqualTo><ogc:PropertyIsEqualTo>'
+        '<ogc:PropertyName>flood_source</ogc:PropertyName><ogc:Literal>%s</ogc:Literal></ogc:PropertyIsEqualTo>'
+        '</ogc:And></ogc:Filter><PolygonSymbolizer><Fill><CssParameter name="fill">%s</CssParameter></Fill>'
+        '</PolygonSymbolizer></Rule>' % (z, src, col) for _, z, src, col in FZ_CLASSES)
+    + '<Rule><ElseFilter/><PolygonSymbolizer><Fill><CssParameter name="fill">%s</CssParameter></Fill>'
+      '</PolygonSymbolizer></Rule>' % FZ_ELSE[1]
+    + '</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>')
 
 # Same idea for Risk of Flooding from Rivers and Sea (publisher's colours and risk_band filter, no outline).
 RS_SLD = (
@@ -66,8 +78,8 @@ RS_SLD = (
                    ("Very low", "#c8f7ff"), ("Unavailable", "#b0b3b4")))
     + '</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>')
 
-# class codes.  Colours are the publisher's (GetStyles on each service, saved in dl/).
-FZ_COL = {(0x39, 0x43, 0x86): 3, (0x9b, 0xcf, 0xfb): 2}                    # FZ3, FZ2
+# class codes.  Surface water and rivers-and-sea colours are the publisher's (GetStyles, saved in dl/).
+FZ_COL = {(c, c, c): c for c in range(1, 9)}                               # see FZ_CLASSES
 SW_COL = {(0x55, 0x5b, 0x9d): 3, (0x9a, 0x9f, 0xde): 2, (0xc3, 0xe0, 0xff): 1,   # High, Medium, Low
           (0xb0, 0xb3, 0xb4): 4}                                           # "Unavailable"
 RS_COL = dict(SW_COL)
@@ -279,8 +291,53 @@ def cmd_count(out):
     print("wrote counts.json")
 
 
-def pct(n, d):
-    return None if not d else round(100.0 * n / d, 1)
+FZ_ITEMS = ("https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/ogc/features/v1/"
+            "collections/Flood_Zones_2_3_Rivers_and_Sea/items")
+
+
+def cmd_check(out, keys):
+    """Cross-check of the pixel method: exact polygon areas from the publisher's OGC API Features
+    service for a few districts, against the pixel shares in counts.json."""
+    import pyproj
+    from shapely.geometry import shape
+    from shapely.ops import transform, unary_union
+    areas, _ = load_areas()
+    C = json.load(open(os.path.join(out, "counts.json")))
+    back = pyproj.Transformer.from_crs(27700, 4326, always_xy=True)
+    fwd = pyproj.Transformer.from_crs(4326, 27700, always_xy=True)
+    os.makedirs(os.path.join(out, "dl", "vector"), exist_ok=True)
+    res = {}
+    for key in keys:
+        g = [a[2] for a in areas if a[0] == key][0].buffer(0)
+        x0, y0, x1, y1 = g.bounds
+        lons, lats = back.transform([x0, x0, x1, x1], [y0, y1, y0, y1])
+        bbox = "%.5f,%.5f,%.5f,%.5f" % (min(lons), min(lats), max(lons), max(lats))
+        feats, start = [], 0
+        while True:
+            path = os.path.join(out, "dl", "vector", "%s_%d.geojson" % (key.replace(":", "_"), start))
+            if not os.path.exists(path):
+                url = FZ_ITEMS + "?f=application%2Fgeo%2Bjson&limit=500&startIndex=" + str(start) + "&bbox=" + bbox
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "belt-flood/1.0"}), timeout=300) as r:
+                    open(path, "wb").write(r.read())
+            j = json.load(open(path))
+            feats += j["features"]
+            start += len(j["features"])
+            if not j["features"] or start >= j["numberMatched"]:
+                break
+        zone = {"FZ2": [], "FZ3": []}
+        for f in feats:
+            geom = transform(fwd.transform, shape(f["geometry"])).buffer(0)
+            if geom.intersects(g):
+                zone[f["properties"]["flood_zone"]].append(geom.intersection(g))
+        u3 = unary_union(zone["FZ3"]); u2 = unary_union(zone["FZ2"]).difference(u3)
+        c = C["areas"][key]
+        res[key] = {"features": len(feats),
+                    "exact": [round(100 * u2.area / g.area, 2), round(100 * u3.area / g.area, 2)],
+                    "pixels": [round(100.0 * sum(c["fz"][i] for i in (1, 2, 3, 7)) / c["n"], 2),
+                               round(100.0 * sum(c["fz"][i] for i in (4, 5, 6, 8)) / c["n"], 2)],
+                    "km2_exact": round(g.area / 1e6, 3), "km2_pixels": round(c["n"] * PX * PX / 1e6, 3)}
+        print(key, res[key], flush=True)
+    json.dump(res, open(os.path.join(out, "vector_check.json"), "w"), indent=1)
 
 
 def corr(xs, ys):
@@ -298,6 +355,42 @@ def rank(v):
     return r
 
 
+FZ2_ALL, FZ3_ALL = (1, 2, 3, 7), (4, 5, 6, 8)      # every flood_source
+FZ2_RIV, FZ3_RIV = (1,), (4,)                        # flood_source = "river" only
+
+
+def share(c, kind, codes):
+    return None if not c["n"] else round(100.0 * sum(c[kind][i] for i in codes) / c["n"], 1)
+
+
+def figures(c):
+    """The published figures for one area from its counts (works for pixels and for postcode points)."""
+    if not c["n"]:
+        return {"flood": None, "surf": None, "flood_river": None}
+    return {"flood": [share(c, "fz", FZ2_ALL), share(c, "fz", FZ3_ALL)],
+            "surf": [share(c, "sw", (2,)), share(c, "sw", (3,))],
+            "flood_river": [share(c, "fz", FZ2_RIV), share(c, "fz", FZ3_RIV)]}
+
+
+def more(c):
+    if not c["n"]:
+        return {}
+    return {"flood_zone2_by_source": {"river": share(c, "fz", (1,)), "river and sea": share(c, "fz", (2,)),
+                                      "sea": share(c, "fz", (3,)), "unknown": share(c, "fz", (7,))},
+            "flood_zone3_by_source": {"river": share(c, "fz", (4,)), "river and sea": share(c, "fz", (5,)),
+                                      "sea": share(c, "fz", (6,)), "unknown": share(c, "fz", (8,))},
+            "surface_water_low_medium_high": [share(c, "sw", (1,)), share(c, "sw", (2,)), share(c, "sw", (3,))],
+            "rivers_and_sea_with_defences_verylow_low_medium_high": [share(c, "rs", (5,)), share(c, "rs", (1,)),
+                                                                     share(c, "rs", (2,)), share(c, "rs", (3,))]}
+
+
+def pool(cs):
+    t = {"n": sum(c["n"] for c in cs)}
+    for k in ("fz", "sw", "rs"):
+        t[k] = [sum(c[k][i] for c in cs) for i in range(10)]
+    return t
+
+
 def cmd_report(out):
     import numpy as np
     sys.path.insert(0, HERE)
@@ -311,52 +404,49 @@ def cmd_report(out):
         s = " ".join(str(x) for x in a)
         print(s); lines.append(s)
 
-    def fig(c):
-        return {"flood": [pct(c[1], c[0]), pct(c[2], c[0])], "surf": [pct(c[5], c[0]), pct(c[6], c[0])]}
-
-    def figp(p):
-        return {"flood": [pct(p[1], p[0]), pct(p[2], p[0])], "surf": [pct(p[4], p[0]), pct(p[5], p[0])], "n": p[0]}
-
     areas, detail = {}, {}
     belt = [k for k in cnt if k.startswith("d:")]
     for k in belt:
         c = cnt[k]
-        areas[k] = fig(c) if c[0] else {"flood": None, "surf": None}
-        detail[k] = {"pixels": c[0], "km2_from_pixels": round(c[0] * C["px"] ** 2 / 1e6, 2),
-                     "km2_outline": round(C["area_m2"][k] / 1e6, 2),
-                     "surf_low": pct(c[4], c[0]), "surf_unavailable_px": c[7],
-                     "unclassified_px": [c[3], c[8]], "postcodes": figp(pcs[k])}
+        areas[k] = figures(c)
+        detail[k] = dict(more(c), pixels=c["n"], km2_from_pixels=round(c["n"] * C["px"] ** 2 / 1e6, 2),
+                         km2_outline=round(C["area_m2"][k] / 1e6, 2),
+                         home_postcodes=dict(figures(pcs[k]), n=pcs[k]["n"]))
     missing_towns = []
     for town, ds in TOWNS.items():
         ks = ["d:" + d for d in ds.split()]
-        have = [k for k in ks if k in cnt and cnt[k][0]]
+        have = [k for k in ks if k in cnt and cnt[k]["n"]]
         if len(have) != len(ks):
             missing_towns.append((town, [k for k in ks if k not in have]))
-        if not have:
-            areas["b:" + town] = {"flood": None, "surf": None}
-            continue
-        tot = [sum(cnt[k][i] for k in have) for i in range(9)]
-        areas["b:" + town] = fig(tot)
-        ptot = [sum(pcs[k][i] for k in have) for i in range(6)]
-        detail["b:" + town] = {"districts": have, "pixels": tot[0], "surf_low": pct(tot[4], tot[0]),
-                               "postcodes": figp(ptot)}
+        tot = pool([cnt[k] for k in have])
+        areas["b:" + town] = figures(tot)
+        ptot = pool([pcs[k] for k in have])
+        detail["b:" + town] = dict(more(tot), districts=have, pixels=tot["n"],
+                                   home_postcodes=dict(figures(ptot), n=ptot["n"]))
     nd = sum(1 for k in belt if areas[k]["flood"] is not None)
     nt = sum(1 for k in areas if k.startswith("b:") and areas[k]["flood"] is not None)
     say("coverage: districts %d of %d, towns %d of %d" % (nd, len(belt), nt, len(TOWNS)))
     say("towns with a district missing:", missing_towns)
-    say("pixels with an unexpected colour (flood zones, surface water):",
-        sum(c[3] for c in cnt.values()), sum(c[8] for c in cnt.values()),
-        "; surface water 'Unavailable' pixels:", sum(c[7] for c in cnt.values()))
-    over = sorted((round(a["flood"][0] + a["flood"][1], 1), k) for k, a in areas.items() if a["flood"] and a["flood"][0] + a["flood"][1] > 10)
-    say("belt districts over the 10%% line: %d of %d; towns: %d of %d" % (
-        sum(1 for _, k in over if k.startswith("d:")), nd, sum(1 for _, k in over if k.startswith("b:")), nt))
+    say("pixels with an unexpected colour (flood zones, surface water, rivers-and-sea):",
+        [sum(c[k][OTHER] for c in cnt.values()) for k in ("fz", "sw", "rs")],
+        "; 'Unavailable' pixels (surface water, rivers-and-sea):", [sum(c[k][4] for c in cnt.values()) for k in ("sw", "rs")],
+        "; flood zone pixels with source 'unknown':", sum(c["fz"][7] + c["fz"][8] for c in cnt.values()))
+    worst = max(abs(d["km2_from_pixels"] / d["km2_outline"] - 1) for k, d in detail.items() if k.startswith("d:"))
+    say("largest gap between pixel area and outline area, belt districts: %.2f%%" % (100 * worst))
+    for name in ("flood", "flood_river"):
+        over = [k for k, a in areas.items() if a[name] and a[name][0] + a[name][1] > 10]
+        say("belt over the 10%% line on '%s': districts %d of %d, towns %d of %d" % (
+            name, sum(k.startswith("d:") for k in over), nd, sum(k.startswith("b:") for k in over), nt))
+    say("belt districts where 'flood' and 'flood_river' differ by more than 1 point:",
+        sorted(k[2:] for k in belt if areas[k]["flood"] and abs(sum(areas[k]["flood"]) - sum(areas[k]["flood_river"])) > 1))
 
     # ---- validation on London -------------------------------------------------
     page = {"L:" + d["id"]: d.get("env") or {} for d in embedded("LHM_AREAS")["districts"]}
     val = {}
 
-    def compare(label, mine, theirs_key, line=None):
-        rows = [(k, mine[k], page[k][theirs_key]) for k in sorted(page) if page[k].get(theirs_key) and mine.get(k) and mine[k][0] is not None]
+    def compare(label, mine, mine_key, page_key, line=None, only=None):
+        rows = [(k, mine[k][mine_key], page[k][page_key]) for k in sorted(page)
+                if page[k].get(page_key) and mine.get(k) and mine[k][mine_key] is not None and (only is None or k in only)]
         res = {"n": len(rows)}
         for name, fa in (("medium", lambda v: v[0]), ("high", lambda v: v[1]), ("sum", lambda v: v[0] + v[1])):
             a = np.array([fa(r[1]) for r in rows], float); b = np.array([fa(r[2]) for r in rows], float)
@@ -366,78 +456,100 @@ def cmd_report(out):
                          "mean_mine": round(float(a.mean()), 1), "mean_page": round(float(b.mean()), 1)}
         if line is not None:
             a = np.array([r[1][0] + r[1][1] for r in rows]); b = np.array([r[2][0] + r[2][1] for r in rows])
-            res["line"] = {"page_over": int((b > line).sum()), "mine_over": int((a > line).sum()),
-                           "page_over_mine_not": int(((b > line) & ~(a > line)).sum()),
-                           "mine_over_page_not": int(((a > line) & ~(b > line)).sum())}
-            res["flips"] = [(r[0][2:], round(r[1][0] + r[1][1], 1), r[2][0] + r[2][1]) for r in rows
-                            if (r[1][0] + r[1][1] > line) != (r[2][0] + r[2][1] > line)]
-        say(label, json.dumps(res))
+            res["over_%d_line" % line] = {"page_over": int((b > line).sum()), "mine_over": int((a > line).sum()),
+                                          "page_over_mine_not": int(((b > line) & ~(a > line)).sum()),
+                                          "mine_over_page_not": int(((a > line) & ~(b > line)).sum()),
+                                          "flips": int(((a > line) != (b > line)).sum())}
+            # which cut on our measure agrees best with the page's "more than 10" (diagnostic only)
+            best = min((int(((a > t) != (b > line)).sum()), t) for t in [x / 2 for x in range(0, 41)])
+            res["cut_on_mine_that_best_matches_page_line"] = {"cut": best[1], "flips": best[0]}
+            res["flipped"] = [[r[0][2:], round(r[1][0] + r[1][1], 1), r[2][0] + r[2][1]] for r in rows
+                              if (r[1][0] + r[1][1] > line) != (r[2][0] + r[2][1] > line)]
+        say(label, json.dumps({k: v for k, v in res.items() if k != "flipped"}))
         val[label] = res
 
-    lon_area = {k: fig(c)["flood"] for k, c in cnt.items() if k.startswith("L:") and c[0]}
-    lon_area_s = {k: fig(c)["surf"] for k, c in cnt.items() if k.startswith("L:") and c[0]}
-    lon_pc = {k: figp(p)["flood"] for k, p in pcs.items() if k.startswith("L:") and p[0]}
-    lon_pc_s = {k: figp(p)["surf"] for k, p in pcs.items() if k.startswith("L:") and p[0]}
-    say("London districts measured:", len(lon_area), "of", len(page))
-    compare("flood: area share vs page", lon_area, "flood", 10)
-    compare("flood: home-postcode share vs page", lon_pc, "flood", 10)
-    compare("surf: area share vs page", lon_area_s, "surf")
-    compare("surf: home-postcode share vs page", lon_pc_s, "surf")
+    lon = {k: figures(c) for k, c in cnt.items() if k.startswith("L:")}
+    lonp = {k: figures(c) for k, c in pcs.items() if k.startswith("L:")}
+    inland = {k for k, c in cnt.items() if k.startswith("L:") and c["n"] and 100.0 * sum(c["fz"][i] for i in (2, 3, 5, 6)) / c["n"] < 1}
+    say("London districts measured:", sum(1 for v in lon.values() if v["flood"]), "of", len(page),
+        "; with a flood figure on the page:", sum(1 for v in page.values() if v.get("flood")),
+        "; with under 1% of area in sea or river-and-sea zones:", len(inland))
+    compare("flood, all sources, area share vs page", lon, "flood", "flood", 10)
+    compare("flood, river source only, area share vs page", lon, "flood_river", "flood", 10)
+    compare("flood, all sources, area share vs page, districts with under 1% sea-source zones", lon, "flood", "flood", 10, inland)
+    compare("flood, all sources, home-postcode share vs page", lonp, "flood", "flood", 10)
+    compare("flood, river source only, home-postcode share vs page", lonp, "flood_river", "flood", 10)
+    compare("surface water, area share vs page", lon, "surf", "surf")
+    compare("surface water, home-postcode share vs page", lonp, "surf", "surf")
+    zero = sorted(k[2:] for k in page if page[k].get("flood") == [0, 0] and lon[k]["flood"] and sum(lon[k]["flood"]) > 50)
+    say("London districts the page shows as [0, 0] where more than half the area is in Flood Zone 2 or 3:", len(zero), zero)
+    val["page_zero_but_over_half_in_flood_zones"] = zero
 
     # ---- cell-level look at the GLA classes -----------------------------------
     hexes = embedded("LHM_POINTS")["hex"]
-    H = C["hex"]
-    tab = {}
-    for h, c in zip(hexes, H):
-        if not c[0]:
-            continue
-        f2, f3 = 100.0 * c[1] / c[0], 100.0 * c[2] / c[0]
-        s2, s3 = 100.0 * c[4] / c[0], 100.0 * c[5] / c[0]
-        tab.setdefault(("flood", h[2]), []).append((f2, f3))
-        tab.setdefault(("surf", h[3]), []).append((s2, s3))
     cells = {}
-    for (what, cls), v in sorted(tab.items()):
-        a = np.array(v)
-        tot = a.sum(axis=1)
-        cells["%s class %d" % (what, cls)] = {
-            "cells": len(v), "mean_medium_pct": round(float(a[:, 0].mean()), 1), "mean_high_pct": round(float(a[:, 1].mean()), 1),
-            "share_of_cells_with_any_medium_or_high": round(float((tot > 0).mean()) * 100, 1),
-            "share_of_cells_more_than_half_covered": round(float((tot > 50).mean()) * 100, 1)}
-        say("GLA cell", what, "class", cls, json.dumps(cells["%s class %d" % (what, cls)]))
-    val["gla_cells_within_%dm_circle" % HEX_R] = cells
-    val["gla_cells_measured"] = sum(1 for c in H if c[0])
-    val["gla_cells_total"] = len(H)
+    for what, col, kind, med, high in (("flood, all sources", 2, "fz", FZ2_ALL, FZ3_ALL), ("flood, river only", 2, "fz", FZ2_RIV, FZ3_RIV),
+                                       ("surface water", 3, "sw", (2,), (3,))):
+        for cls in (0, 1, 2):
+            rows = [c for h, c in zip(hexes, C["hex"]) if h[col] == cls and c["n"]]
+            m = np.array([100.0 * sum(c[kind][i] for i in med) / c["n"] for c in rows])
+            hi = np.array([100.0 * sum(c[kind][i] for i in high) / c["n"] for c in rows])
+            cells["%s: GLA class %d" % (what, cls)] = r = {
+                "cells": len(rows), "mean_pct_medium": round(float(m.mean()), 1), "mean_pct_high": round(float(hi.mean()), 1),
+                "pct_of_cells_with_none": round(100 * float(((m + hi) == 0).mean()), 1),
+                "pct_of_cells_over_half_covered": round(100 * float(((m + hi) > 50).mean()), 1)}
+            say("GLA cells,", what, "class", cls, json.dumps(r))
+    val["gla_cells_measured_within_%d_m_of_centre" % HEX_R] = cells
+    try:
+        val["pixel_method_vs_exact_polygons"] = json.load(open(os.path.join(out, "vector_check.json")))
+    except FileNotFoundError:
+        pass
 
+    lic = "Open Government Licence (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)"
+    att = "© Environment Agency copyright and/or database right 2025. All rights reserved."
     meta = {
         "source": [
             {"name": "Flood Map for Planning - Flood Zones", "publisher": "Environment Agency",
              "page": "https://environment.data.gov.uk/dataset/04532375-a198-476e-985e-0579a0a11b47",
-             "service": FZ_WMS, "layer": FZ_LAYER, "version": "service style named Flood_Zones_2_3_Rivers_and_Sea_21_10_2026; catalogue record last modified 2026-10-21",
-             "licence": "Open Government Licence (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)",
-             "attribution": "© Environment Agency copyright and/or database right 2025. All rights reserved."},
+             "service": FZ_WMS, "layer": FZ_LAYER,
+             "version": "service default style is named Flood_Zones_2_3_Rivers_and_Sea_21_10_2026; catalogue record 'modified' 2026-10-21",
+             "licence": lic, "attribution": att},
             {"name": "Risk of Flooding from Surface Water", "publisher": "Environment Agency",
              "page": "https://environment.data.gov.uk/dataset/b5aaa28d-6eb9-460e-8d6f-43caa71fbe0e",
-             "service": SW_WMS, "layer": SW_LAYER, "version": "service style named rofsw_10_11_2026; catalogue record last modified 2026-11-10",
-             "licence": "Open Government Licence (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)",
-             "attribution": "© Environment Agency copyright and/or database right 2025. All rights reserved."}],
+             "service": SW_WMS, "layer": SW_LAYER,
+             "version": "service default style is named rofsw_10_11_2026; catalogue record 'modified' 2026-11-10",
+             "licence": lic, "attribution": att},
+            {"name": "Risk of Flooding from Rivers and Sea (only in flood_detail.json)", "publisher": "Environment Agency",
+             "page": "https://environment.data.gov.uk/dataset/96ab4342-82c1-4095-87f1-0082e8d84ef1",
+             "service": RS_WMS, "layer": RS_LAYER,
+             "version": "service default style is named rofrs_4band_15_12_2026; catalogue record 'modified' 2026-12-15",
+             "licence": lic, "attribution": att}],
+        "version": "Flood Zones 21 October 2026; Risk of Flooding from Surface Water 10 November 2026",
         "downloaded": T.get("fetched"),
         "definitions": {
-            "unit": "percent of the area inside the district outline drawn on the map (LHM_BELT geom), one decimal place; "
-                    "towns are all their districts' pixels pooled (area-weighted); null = not measured",
-            "flood": "[% of area in Flood Zone 2 only (between 1 in 1,000 and 1 in 100 a year from rivers, 1 in 200 from the sea, ignoring defences), "
-                     "% of area in Flood Zone 3 (1 in 100 or more from rivers, 1 in 200 or more from the sea, ignoring defences)]",
-            "surf": "[% of area in the Medium band (between 1 in 100 and 1 in 30 a year), % of area in the High band (1 in 30 or more a year)] "
-                    "of Risk of Flooding from Surface Water, flood extent (any depth). The Low band (1 in 1,000 to 1 in 100) is not included; it is in flood_detail.json.",
-            "method": "publisher's WMS sampled at %d m pixels on the British National Grid, anti-aliasing off; share of a district's pixels by class colour" % PX},
+            "unit": "percent of the area inside the district outline drawn on the map (LHM_BELT geom), one decimal place. "
+                    "Towns pool the pixels of all their districts (so they are area-weighted). null = not measured.",
+            "flood": "[% of area in Flood Zone 2 only, % of area in Flood Zone 3], rivers and sea, every flood_source. "
+                     "Flood Zone 3 = 1 in 100 or greater annual chance from rivers, or 1 in 200 or greater from the sea; "
+                     "Flood Zone 2 = between that and 1 in 1,000; both ignore flood defences. Water surfaces inside an outline count.",
+            "flood_river": "the same two shares counting only polygons whose flood_source is 'river' (not 'sea', 'river and sea' or 'unknown'). "
+                           "This is the variant that tracks the London page figures best; see NOTES_flood.md.",
+            "surf": "[% of area in the Medium band, % of area in the High band] of Risk of Flooding from Surface Water, flood extent at any depth. "
+                    "High = 3.3% (1 in 30) or greater chance a year; Medium = between 1% (1 in 100) and 3.3%. The Low band is not included.",
+            "method": "the publisher's Web Map Service drawn at %d m pixels on the British National Grid with anti-aliasing off; "
+                      "share of a district's pixels in each class" % PX},
         "validation_on_london": val}
     dest = os.path.join(out, "..", "flood.json")
-    json.dump({"meta": meta, "areas": areas}, open(dest, "w"), indent=1)
+    json.dump({"meta": meta, "areas": areas}, open(dest, "w"), indent=1, ensure_ascii=False)
     json.dump(detail, open(os.path.join(out, "flood_detail.json"), "w"), indent=1)
     open(os.path.join(out, "report.txt"), "w").write("\n".join(lines) + "\n")
     say("wrote", os.path.normpath(dest))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("fetch", "count", "report"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("fetch", "count", "report", "check"):
         sys.exit(__doc__)
-    {"fetch": cmd_fetch, "count": cmd_count, "report": cmd_report}[sys.argv[1]](os.path.abspath(sys.argv[2]))
+    if sys.argv[1] == "check":
+        cmd_check(os.path.abspath(sys.argv[2]), sys.argv[3:] or ["d:AL1", "d:RG1", "d:CB4", "d:SL6", "d:BN3", "L:E5", "L:SE16"])
+    else:
+        {"fetch": cmd_fetch, "count": cmd_count, "report": cmd_report}[sys.argv[1]](os.path.abspath(sys.argv[2]))

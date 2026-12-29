@@ -1,5 +1,13 @@
 # Change log
 
+## 29 December 2026, second update (awaiting approval)
+- Commuter belt: price per m², floor-area bands, bedroom prices, energy cost and nearby sales with price per m².
+- Commuter belt: parks, bus stops, nurseries, neighbourhood crime in the postcode report.
+- Commuter belt: flood zones, surface-water risk, air quality and road and rail noise, from national sources and worded separately from London.
+- Commuter belt: TfL pay-as-you-go train fares for 41 of 73 towns, with a yearly cost for your office days, and a partial monthly cost.
+- At-a-glance card at the top of every area.
+- Grey, fainter base map.
+
 ## 29 December 2026
 - Phone layout: the results panel is taller, one headline instead of two, and one row of listing buttons.
 - The bedroom note is one line that opens for the detail.
