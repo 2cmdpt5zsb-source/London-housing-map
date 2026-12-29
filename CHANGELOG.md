@@ -1,6 +1,6 @@
 # Change log
 
-## 30 December 2026 (awaiting approval)
+## 30 December 2026
 - London flood figures replaced with Environment Agency flood zones 2 and 3, the same source as the commuter belt. The old figures showed 0% for riverside districts such as SE1. The zones ignore defences such as the Thames Barrier, and the page says so.
 
 ## 29 December 2026, second update
