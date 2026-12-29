@@ -1,6 +1,6 @@
 # Change log
 
-## 30 December 2026 (awaiting approval)
+## 30 December 2026
 After a final independent review by a first-time visitor:
 - Full-postcode journeys show the simplest route within 5 minutes of the quickest, and the last train home leaves out bus legs and very roundabout routes.
 - Renting in the commuter belt: when the commuter belt is shown on its own, towns list and rank by their council-area average rent, labelled as such. They are still never ranked against London district rents.
