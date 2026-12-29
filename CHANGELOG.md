@@ -1,5 +1,10 @@
 # Change log
 
+## 29 December 2026 (awaiting approval)
+- Phone layout: the results panel is taller, one headline instead of two, and one row of listing buttons.
+- The bedroom note is one line that opens for the detail.
+- The headline no longer counts criteria, which disagreed with the filter chips.
+
 ## 28 December 2026, fifth update
 - Journey times are now the middle value of three weekdays (12 to 14 January 2027). 1,096 of 8,680 times changed, 3 by more than five minutes. The area panel says where the days differed.
 - Postcode report: spread of TfL's options, number of changes, and last Tube or train home, for the exact postcode.
