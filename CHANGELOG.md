@@ -1,6 +1,6 @@
 # Change log
 
-## 29 December 2026 (awaiting approval)
+## 29 December 2026
 - Phone layout: the results panel is taller, one headline instead of two, and one row of listing buttons.
 - The bedroom note is one line that opens for the detail.
 - The headline no longer counts criteria, which disagreed with the filter chips.
