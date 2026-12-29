@@ -44,4 +44,13 @@ if F:
             r[h] = [int(statistics.median_low(x[0] for x in v)), int(statistics.median_low(x[1] for x in v))]
         if r: out["b:" + t] = r
     put("window.LHM_BELTFARE=", {"asat": "29 December 2026", "areas": out}); print("fares: districts", sum(k[0] == "d" for k in out), "towns", sum(k[0] == "b" for k in out), "of", len(F), "lookups")
+LF = load("london_fares")   # same lookup for London districts; a borough takes the middle value of its districts
+if LF:
+    A, _, _ = get("window.LHM_AREAS="); out = {}; byb = {}
+    for x in A["districts"]:
+        r = {k.split("|")[1]: [v["total"], v["off"] + v["total"] - v["peak"]] for k, v in LF.items() if k.split("|")[0] == x["id"] and v and v.get("peak") and v.get("off") and v.get("total") and v["total"] >= v["peak"]}
+        if r: out["d:" + x["id"]] = r; byb.setdefault(x["b"], []).append(r)
+    for b, rs in byb.items():
+        out["b:" + b] = {h: [int(statistics.median_low(r[h][0] for r in rs if h in r)), int(statistics.median_low(r[h][1] for r in rs if h in r))] for h in {h for r in rs for h in r}}
+    put("window.LHM_LONFARE=", {"asat": "30 December 2026", "areas": out}); print("london fares: districts", sum(k[0] == "d" for k in out), "boroughs", sum(k[0] == "b" for k in out))
 if "--write" in sys.argv: open(index, "w", encoding="utf-8").write(s); print("written")

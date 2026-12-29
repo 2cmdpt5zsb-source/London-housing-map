@@ -6,7 +6,7 @@ TfL's fare engine sometimes returns no fare for a door-to-door route it can pric
 every lookup still without a fare is asked again from the district's nearest rail station, and the fare on the quickest
 journey that carries one is kept (marked "s": 1). The fare is the journey's total (rail plus any bus leg); off-peak is the
 off-peak rail fare plus the same bus leg.
-Season tickets are not in this data. Resumable. Usage: python3 belt_fares.py <index.html> <out.json>"""
+Season tickets are not in this data. Resumable. Usage: python3 belt_fares.py <index.html> <out.json> [--stations | --london]"""
 import json, subprocess, sys, concurrent.futures as cf, threading
 sys.path.insert(0, __file__.rsplit("/", 1)[0]); import journeys as J
 index, out = sys.argv[1:3]
@@ -39,6 +39,8 @@ def one(job):
         done[key] = v
         if len(done) % 100 == 0: json.dump(done, open(out, "w")); print(len(done), flush=True)
 STN = "--stations" in sys.argv
+if "--london" in sys.argv:   # same lookup for London's districts, door to door only
+    i = s.index("window.LHM_AREAS="); B = json.JSONDecoder().raw_decode(s[s.index("{", i):])[0]
 jobs = [(d, k) for d in B["districts"] for k in HUB if (not (done.get(d["id"] + "|" + k) or {}).get("peak") if STN else d["id"] + "|" + k not in done)]
 print("to do", len(jobs), flush=True)
 with cf.ThreadPoolExecutor(5) as ex: list(ex.map(one, jobs))
