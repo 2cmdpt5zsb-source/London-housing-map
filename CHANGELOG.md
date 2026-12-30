@@ -1,6 +1,15 @@
 # Change log
 
-## 30 December 2026, third update (awaiting approval)
+## 30 December 2026, fourth update (awaiting approval)
+Commuter towns, after a search of official sources and ten council websites:
+- Council tax for every band, A to H, for every council on the map (London and commuter), from the Government's 2026-27 table. Commuter areas showed Band D only before.
+- Trains to London for commuter areas: how many trains leave in the morning peak, the first train, and the last train home, for 112 stations, from the TfL timetable.
+- Lower-end rent in the wider area: the rent that three in ten lettings fall under, from the Valuation Office Agency, shown for every area. It is the only rent figure measured the same way inside and outside London. It is not used in rankings or totals.
+- Similar areas now also looks across the London boundary when buying: a London area lists up to three similar commuter areas, and a commuter area lists similar London areas, each with the journey and the train fare where one is published.
+- Similar areas wording: “typical price £135k lower” rather than “£135k less”.
+- Looked for and not added, because no open, like-for-like source exists: season ticket prices, rents by postcode district outside London, station parking, punctuality by station. Council websites were surveyed and not used: four of ten refused automated reading, and national tables already hold the comparable figures.
+
+## 30 December 2026, third update
 - Similar areas. Each area page lists up to five areas most like it that cost less, sit in your price range, or at any price. “Alike” compares what is nearby (station, supermarket, park, restaurants, pubs), the journey, recorded crime and the share of flats; each suggestion says what it is closest on and where it differs most. Prices compare the same home type and bedrooms you searched for.
 
 ## 30 December 2026, second update
