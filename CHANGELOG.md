@@ -1,6 +1,9 @@
 # Change log
 
-## 30 December 2026, fourth update (awaiting approval)
+## 30 December 2026, fifth update (awaiting approval)
+- Price change after inflation. On the price-change tab each area now also shows its change in real terms, using the ONS Consumer Prices Index over the same years, and the map heading says how many areas are worth less after inflation. The cash figures are unchanged.
+
+## 30 December 2026, fourth update
 Commuter towns, after a search of official sources and ten council websites:
 - Council tax for every band, A to H, for every council on the map (London and commuter), from the Government's 2026-27 table. Commuter areas showed Band D only before.
 - Trains to London for commuter areas: how many trains leave in the morning peak, the first train, and the last train home, for 112 stations, from the TfL timetable.

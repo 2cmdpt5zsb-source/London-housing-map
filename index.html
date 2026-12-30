@@ -1356,6 +1356,9 @@ const mw = m => metres(m) + " · " + Math.max(1, Math.round(m * 1.3 / 80)) + " m
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const divToken = p => DIV_TOKENS[bands().cut.filter(c => p >= c).length];
 const chgOf = a => { const h = a.h[state.base]; return h ? h[0] : null; };
+// General inflation, so a price change can also be read in real terms: ONS CPI index (D7BT, 2015 = 100) averaged over each year to September.
+const CPI_YR = {2016:100.35,2017:102.59,2018:105.33,2019:107.42,2020:108.59,2021:110.23,2022:118.58,2023:129.22,2024:133.04,2025:137.22,2026:141.47};
+const cpiRise = () => (CPI_YR[LATEST] / CPI_YR[state.base] - 1) * 100, realOf = c => c == null || !CPI_YR[state.base] ? null : ((1 + c / 100) / (CPI_YR[LATEST] / CPI_YR[state.base]) - 1) * 100;
 const pct = (a, b) => a && b ? (b / a - 1) * 100 : null;
 const BELT = () => state.region === "belt", BOTH = () => state.region === "both";
 const levelWord = n => state.level === "borough" ? (BELT() ? (n === 1 ? "town" : "towns") : BOTH() ? (n === 1 ? "borough or town" : "boroughs and towns") : n === 1 ? "borough" : "boroughs") : (n === 1 ? "postcode district" : "postcode districts");
@@ -1635,7 +1638,7 @@ function render() {
   } else if (m === "trend") {
     const up = fit.filter(r => r.v > 0).length, down = fit.filter(r => r.v < 0).length;
     $("map-title").textContent = up + " " + levelWord(up) + " cost more than in " + state.base + ", " + down + " cost less";
-    $("map-sub").textContent = "Like-for-like change in sold prices: the latest year (to September " + LATEST + ") against the year to September " + state.base + "." + (live.length < rows.length ? " " + (rows.length - live.length) + " have too few sales to say." : "");
+    $("map-sub").textContent = "Like-for-like change in sold prices: the latest year (to September " + LATEST + ") against the year to September " + state.base + "." + (live.length < rows.length ? " " + (rows.length - live.length) + " have too few sales to say." : "") + " Prices in general rose " + Math.round(cpiRise()) + "% over the same period, so after inflation " + fit.filter(r => realOf(r.v) < 0).length + " of the " + fit.length + " are worth less.";
   } else if (m === "buy") {
     $("map-title").textContent = fit.length + " of " + rows.length + " " + levelWord(rows.length) + " fit " + buyRange();
     $("map-sub").textContent = "Areas where the " + (state.bbeds ? "estimated" : "median sold") + " price of a " + buyWhat() + " is in your range.";
@@ -1759,7 +1762,7 @@ function renderDetail(rows) {
   if (!a) { $("detail").innerHTML = (state.pcMsg ? '<p class="beltnote" role="status" style="margin:0 0 12px">' + esc(state.pcMsg) + "</p>" + placesHTML() : "") + '<h2 class="long">Pick an area</h2><p class="where">Tap an area on the map, or a name in the results, to see its prices, rents and what is nearby.</p>' + (state.pin ? "<h3>At your pin</h3>" + spotHTML() : ""); $("pfoot").innerHTML = ""; $("pfoot").className = "pfoot"; return; }
   const m = state.mode, bLo = BUY_STOPS[state.buyMin], bHi = BUY_STOPS[state.buy], rLo = RENT_STOPS[state.rentMin], rHi = RENT_STOPS[state.rent], isD = state.level === "district";
   const row = rows && rows.find(r => r.a === a), sid = (isD ? "d:" : "b:") + a.key, starred = state.star.includes(sid);
-  const ac = chgOf(a), chg = ac == null ? '<p class="note">Too few sales in one or both years to give a reliable change since ' + state.base + ".</p>" : '<div class="big num"><i style="background:var(' + divToken(ac) + ')"></i>' + signed(ac) + "<small>price change since " + state.base + ", comparing the same types of home</small></div>";
+  const ac = chgOf(a), chg = ac == null ? '<p class="note">Too few sales in one or both years to give a reliable change since ' + state.base + ".</p>" : '<div class="big num"><i style="background:var(' + divToken(ac) + ')"></i>' + signed(ac) + "<small>price change since " + state.base + ", comparing the same types of home</small></div>" + (realOf(ac) == null ? "" : '<p class="note" style="margin-top:4px"><b>' + signed(Math.round(realOf(ac) * 10) / 10) + " after inflation.</b> Prices in general rose " + Math.round(cpiRise()) + "% over the same period (Consumer Prices Index, ONS), so homes here are worth " + (realOf(ac) < 0 ? "less" : "more") + " in real terms than in " + state.base + ".</p>");
   const prow = ([t, name]) => { const m0 = (a.h[state.base] || [])[TIDX[t]], [m1, n1, q1, q3] = a.now[t], c = pct(m0, m1); return "<tr" + (t === "A" ? ' class="dim"' : "") + "><td>" + name + (m1 && n1 < THIN ? '<span class="low">small sample</span>' : "") + '</td><td class="num">' + (m0 ? gbp(m0) : "–") + '</td><td class="num' + (m === "buy" && !state.bbeds && m1 && m1 >= bLo && m1 <= bHi && t === state.type ? " fit" : "") + '">' + (m1 ? gbp(m1) + (q1 ? "<small>" + short(q1) + " to " + short(q3) + "</small>" : "") : "–") + '</td><td class="num">' + (c == null ? "–" : signed(c)) + '</td><td class="num dim">' + n1 + "</td></tr>"; };
   // Leasehold and freehold
   const ten = a.now.ten || {}, trow = (g, name) => { const t = ten[g]; return t ? "<tr><td>" + name + '</td><td class="num">' + t[0] + '% leasehold</td><td class="num">' + (t[1] ? gbp(t[1]) : "–") + "<small>" + t[2] + ' sales</small></td><td class="num">' + (t[3] ? gbp(t[3]) : "–") + "<small>" + t[4] + " sales</small></td></tr>" : ""; };
