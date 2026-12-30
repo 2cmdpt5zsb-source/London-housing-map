@@ -1,6 +1,6 @@
 # Change log
 
-## 30 December 2026, fifth update (awaiting approval)
+## 30 December 2026, fifth update
 - Price change after inflation. On the price-change tab each area now also shows its change in real terms, using the ONS Consumer Prices Index over the same years, and the map heading says how many areas are worth less after inflation. The cash figures are unchanged.
 
 ## 30 December 2026, fourth update
