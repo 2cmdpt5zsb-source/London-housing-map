@@ -1,6 +1,6 @@
 # Change log
 
-## 30 December 2026, fourth update (awaiting approval)
+## 30 December 2026, fourth update
 Commuter towns, after a search of official sources and ten council websites:
 - Council tax for every band, A to H, for every council on the map (London and commuter), from the Government's 2026-27 table. Commuter areas showed Band D only before.
 - Trains to London for commuter areas: how many trains leave in the morning peak, the first train, and the last train home, for 112 stations, from the TfL timetable.
