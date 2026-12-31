@@ -843,6 +843,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
       <div class="field"><span class="lab" id="w-budget-lab">Budget</span>
         <div class="two"><select id="w-min" aria-label="Budget from"></select><span>to</span><select id="w-max" aria-label="Budget to"></select></div></div>
       <div class="field" id="w-bbeds-f"><label class="lab" for="w-bbeds">Bedrooms</label><select id="w-bbeds"><option value="">Any number</option><option value="1">1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 or more</option></select></div>
+      <div class="field"><label class="lab" for="w-inc">Household income before tax, £ a year <span style="font-weight:400;color:#51607c">(optional)</span></label><input id="w-inc" type="number" inputmode="numeric" min="0" max="2000000" step="1000" placeholder="e.g. 70000"><p class="hint" style="margin-top:4px">Used to show what is within reach. It stays on this device.</p></div>
       <div class="field" id="w-ftb-f"><div class="checks"><label><input type="checkbox" id="w-ftb">I’m a first-time buyer (lower stamp duty)</label></div></div>
       <div class="field"><span class="lab">Travel to, and longest journey</span>
         <div class="two"><select id="w-dest" aria-label="Journey destination"></select><select id="w-mins" aria-label="Longest journey"></select></div>
@@ -1225,6 +1226,8 @@ body.wizopen .mkey,.mkey:empty{display:none}
 .rankby::before{content:"Sort by";align-self:center;font-size:13px;color:var(--muted);padding:0 8px 0 6px;white-space:nowrap}.rankby button[aria-pressed="true"]{background:var(--accent);color:#fff}
 #copy-search{border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;min-height:44px;padding:0 4px}
 #list-title{font-size:13px;color:var(--muted);font-weight:600;margin:12px 0 4px}
+#w-inc{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;width:100%;min-height:44px;box-sizing:border-box}
+.afford{margin:8px 0 10px;padding:10px 12px;border-radius:10px;border:1px solid #d6dbe6;background:#f6f8fc}.afford b{display:block}.afford small{display:block;margin-top:4px;color:#51607c;font-size:.86em;line-height:1.4}.afford.ok{border-left:4px solid #2f7d5b}.afford.no{border-left:4px solid #b4532a}
 </style>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1641,10 +1644,10 @@ function render() {
     $("map-sub").textContent = "Like-for-like change in sold prices: the latest year (to September " + LATEST + ") against the year to September " + state.base + "." + (live.length < rows.length ? " " + (rows.length - live.length) + " have too few sales to say." : "") + " Prices in general rose " + Math.round(cpiRise()) + "% over the same period, so after inflation " + fit.filter(r => realOf(r.v) < 0).length + " of the " + fit.length + " are worth less.";
   } else if (m === "buy") {
     $("map-title").textContent = fit.length + " of " + rows.length + " " + levelWord(rows.length) + " fit " + buyRange();
-    $("map-sub").textContent = "Areas where the " + (state.bbeds ? "estimated" : "median sold") + " price of a " + buyWhat() + " is in your range.";
+    $("map-sub").textContent = "Areas where the " + (state.bbeds ? "estimated" : "median sold") + " price of a " + buyWhat() + " is in your range." + (state.cost.inc ? " On your income, typical lending reaches about " + short(maxPrice()) + ": " + rows.filter(r => { const f = affordOf(r.a); return f && f.ok; }).length + " of the " + rows.filter(r => affordOf(r.a)).length + " with a price are within that." : "");
   } else {
     $("map-title").textContent = fit.length + " of " + rows.length + " " + levelWord(rows.length) + " fit " + rentRange();
-    $("map-sub").textContent = "Areas where the median monthly rent for a " + BED_NAME[state.beds] + " is in your range.";
+    $("map-sub").textContent = "Areas where the median monthly rent for a " + BED_NAME[state.beds] + " is in your range." + (state.cost.inc ? " On your income, " + RENT_SHARE + "% before tax is " + gbp(Math.round(state.cost.inc / 12 * RENT_SHARE / 100)) + " a month: " + rows.filter(r => { const f = affordOf(r.a); return f && f.ok; }).length + " of the " + rows.filter(r => affordOf(r.a)).length + " with a rent are within that." : "");
   }
 
   $("mhead").textContent = $("map-title").textContent;
@@ -1742,6 +1745,26 @@ function outLinks(a, isD, rent) {
   const l = (h, t) => '<a href="' + h + '" target="_blank" rel="noopener">' + t + " ↗</a>";
   return l(rmLink(a, isD, rent), "Rightmove") + (isD ? l(zpLink(a, rent), "Zoopla") : "");
 }
+// Whether a price or rent is within reach on the household income the user typed. Two published yardsticks, no others:
+// buying: the Bank of England limits how many new mortgages lenders may grant at 4.5 times income or more; renting: the ONS counts rent as affordable at 30% or less of gross income.
+const LTI = 4.5, RENT_SHARE = 30;
+function monthlyAt(price, rate) { const m = state.mort, loan = price * (1 - m.dep / 100), r = rate / 1200, n = m.term * 12; return r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n; }
+function maxPrice() { const inc = state.cost.inc; return inc && state.mort.dep < 100 ? LTI * inc / (1 - state.mort.dep / 100) : null; }
+function affordOf(a) {
+  const inc = state.cost.inc; if (!inc || state.mode === "trend") return null; const debt = state.cost.debt || 0;
+  if (state.mode === "rent") { const r = rentOf(a)[0]; if (r == null) return null; const share = r / (inc / 12) * 100; return {rent: r, share, ok: share <= RENT_SHARE, debtShare: (r + debt) / (inc / 12) * 100}; }
+  const price = buyVal(a)[0]; if (price == null) return null; const loan = price * (1 - state.mort.dep / 100), pay = monthly(price), up = monthlyAt(price, mRate() + 1);
+  return {price, loan, mult: loan / inc, ok: loan / inc <= LTI, pay, share: (pay + debt) / (inc / 12) * 100, up, max: maxPrice()};
+}
+function affordHTML(a) {
+  if (state.mode === "trend") return ""; const inc = state.cost.inc, rent = state.mode === "rent";
+  if (!inc) return '<p class="note" style="margin:6px 0">To see whether this is within reach for you, add your household income under “Adjust” below. It stays on this device.</p>';
+  const f = affordOf(a); if (!f) return "";
+  const one = v => (Math.round(v * 10) / 10).toFixed(1), pc = v => Math.round(v) + "%";
+  if (rent) return '<p class="afford ' + (f.ok ? "ok" : "no") + '"><b>' + (f.ok ? "Within" : "Above") + " the usual affordability measure.</b><small>Rent of " + gbp(f.rent) + " a month is " + pc(f.share) + " of your income before tax (" + gbp(Math.round(inc / 12)) + " a month)" + (state.cost.debt ? ", or " + pc(f.debtShare) + " with your other repayments" : "") + ". The ONS counts rent as affordable at " + RENT_SHARE + "% or less. A landlord or agent may apply a different test.</small></p>";
+  return '<p class="afford ' + (f.ok ? "ok" : "no") + '"><b>' + (f.ok ? "Within typical mortgage lending on your income." : "Above what lenders typically offer on your income.") + "</b><small>A loan of " + gbp(Math.round(f.loan)) + " is " + one(f.mult) + " times your income of " + gbp(inc) + ". The Bank of England limits how many mortgages lenders may grant at " + LTI + " times income or more, so most stay below it. With a " + state.mort.dep + "% deposit that points to homes up to about " + short(f.max) + ".</small>"
+    + "<small>The repayment" + (state.cost.debt ? " plus your other repayments" : "") + " would take " + pc(f.share) + " of your income before tax. If the interest rate were one point higher (" + (mRate() + 1).toFixed(2) + "%), the repayment would be " + gbp(Math.round(f.up)) + " a month, " + gbp(Math.round(f.up - f.pay)) + " more. A guide only: each lender runs its own checks on spending, debts and credit history.</small></p>";
+}
 function monthly(price) { const m = state.mort, loan = price * (1 - m.dep / 100), r = mRate() / 1200, n = m.term * 12; return r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n; }
 function verdictHTML(row) {
   if (!row || !row.crit.length) return "";
@@ -1797,15 +1820,15 @@ function renderDetail(rows) {
     + [...new Set([state.dest, state.dest2].filter(isStn))].map(d => { const v = tripMin(a, d); return "<tr><td>" + esc(destName(d)) + '<small>your station, looked up live</small></td><td class="num' + (state.off ? "" : " fit") + '">' + (state.off ? "–" : mn(v)) + '</td><td class="num' + (state.off ? " fit" : "") + '">' + (state.off ? mn(v) : "–") + "</td>" + (a.cb ? "" : "<td class=\"num\">–</td><td class=\"num\">–</td>") + "</tr>"; }).join("");
   // Monthly cost guide for the price in view
   const ai = allIn(a, true), tax = a.tax || (ai && ai.cbTax), zone = Math.min(a.zone || 0, 6), mny = v => gbp(v) + " a month";
-  const opts = '<div class="costopts">' + (ai && !ai.rentMode ? '<label>Deposit %<input id="m-dep" type="number" inputmode="decimal" min="0" max="95" step="1" value="' + state.mort.dep + '"></label><label>Interest %<input id="m-rate" type="number" inputmode="decimal" min="0" max="15" step="0.01" value="' + mRate() + '"></label><label>Mortgage years<input id="m-term" type="number" inputmode="numeric" min="5" max="40" step="1" value="' + state.mort.term + '"></label><label>Years you expect to stay<input id="m-stay" type="number" inputmode="numeric" min="1" max="40" step="1" value="' + state.cost.stay + '"></label>' : "")
+  const opts = '<div class="costopts"><label>Household income before tax, £ a year<input id="m-inc" type="number" inputmode="numeric" min="0" max="2000000" step="1000" placeholder="not entered" value="' + (state.cost.inc || "") + '"></label><label>Loan and card repayments, £ a month<input id="m-debt" type="number" inputmode="numeric" min="0" max="20000" step="10" placeholder="0" value="' + (state.cost.debt || "") + '"></label>' + (ai && !ai.rentMode ? '<label>Deposit %<input id="m-dep" type="number" inputmode="decimal" min="0" max="95" step="1" value="' + state.mort.dep + '"></label><label>Interest %<input id="m-rate" type="number" inputmode="decimal" min="0" max="15" step="0.01" value="' + mRate() + '"></label><label>Mortgage years<input id="m-term" type="number" inputmode="numeric" min="5" max="40" step="1" value="' + state.mort.term + '"></label><label>Years you expect to stay<input id="m-stay" type="number" inputmode="numeric" min="1" max="40" step="1" value="' + state.cost.stay + '"></label>' : "")
     + '<label>People travelling<select id="m-cards">' + [0, 1, 2].map(n => "<option value=\"" + n + "\"" + (n === state.cost.cards ? " selected" : "") + ">" + (n ? n + (n > 1 ? " people" : " person") : "None") + "</option>").join("") + "</select></label>"
     + (ai && !ai.rentMode ? OWN.map(([k, name]) => "<label>" + name[0].toUpperCase() + name.slice(1) + ', £ a year<input data-own="' + k + '" type="number" inputmode="numeric" min="0" max="60000" step="50" placeholder="not known" value="' + (state.cost[k] == null ? "" : state.cost[k]) + '"></label>').join("") : "")
     + '<label>Other costs you know, £ a month<input id="m-other" type="number" inputmode="numeric" min="0" max="5000" step="10" value="' + (state.cost.other || 0) + '"></label>'
     + (ai && !ai.rentMode ? '<label>You are<select id="m-buyer">' + [["ftb", "A first-time buyer"], ["move", "Moving home"], ["extra", "Buying an additional property"]].map(([v, n]) => '<option value="' + v + '"' + (v === (state.cost.extra ? "extra" : state.cost.ftb ? "ftb" : "move") ? " selected" : "") + ">" + n + "</option>").join("") + "</select></label>" : "") + "</div>";
   const cashP = ai && !ai.rentMode ? '<p class="cash"><b>Cash needed to buy: ' + gbp(Math.round(ai.price * state.mort.dep / 100 + sdlt(ai.price))) + "</b><small>" + gbp(Math.round(ai.price * state.mort.dep / 100)) + " deposit (" + state.mort.dep + "%) + " + gbp(Math.round(sdlt(ai.price))) + " stamp duty, on " + gbp(ai.price) + ". Legal, survey and moving fees are extra and not estimated here.</small></p>" : "";
   const bigT = ai ? '<p class="bigt"><b>' + gbp(Math.round(ai.total)) + "</b> a month<small>" + (ai.rentMode || ai.missing.length ? "partial: " + (ai.missing.length ? "missing " + ai.missing.join(", ") : "rent, council tax, travel and energy") : "the items below") + "</small></p>" : "";
-  const adj = '<details class="adj"' + (window.ADJ_OPEN ? " open" : "") + '><summary>Adjust: deposit, interest rate, buyer type and your own costs</summary>' + opts + "</details>";
-  const cost = ai ? bigT + cashP + adj + '<table class="tbl"><tbody>'
+  const adj = '<details class="adj"' + (window.ADJ_OPEN ? " open" : "") + '><summary>Adjust: your income, deposit, interest rate and your own costs</summary>' + opts + "</details>";
+  const cost = ai ? bigT + cashP + affordHTML(a) + adj + '<table class="tbl"><tbody>'
     + (ai.rentMode ? "<tr><td>Median rent, " + bedLabel(a) + '</td><td class="num">' + mny(ai.housing) + "</td></tr>"
       : "<tr><td>Mortgage repayment<small>" + (state.bbeds ? "estimated " : "median ") + buyWhat() + " at " + gbp(ai.price) + ", " + gbp(ai.price * state.mort.dep / 100) + ' deposit</small></td><td class="num">' + mny(ai.housing) + "</td></tr>")
     + (tax ? "<tr><td>Council tax<small>Band D, " + esc(a.cb ? a.la + " average" : isD ? a.b : a.name) + ' 2026-27</small></td><td class="num">' + mny(ai.tax) + "</td></tr>" : "")
@@ -2410,7 +2433,7 @@ function wizFill(keep) {
   if (!keep) W = {mode: state.mode === "rent" ? "rent" : "buy", level: "district"};
   const rent = W.mode === "rent", stops = rent ? RENT_STOPS : BUY_STOPS, f = rent ? gbp : short, lo = rent ? state.rentMin : state.buyMin, hi = rent ? state.rent : state.buy;
   const opts = sel => stops.map((v, i) => "<option value=\"" + i + "\"" + (i === sel ? " selected" : "") + ">" + f(v) + "</option>").join("");
-  $("w-budget-lab").textContent = rent ? "Monthly rent" : "Budget"; $("w-ftb-f").hidden = rent; $("w-ftb").checked = !!state.cost.ftb && !state.cost.extra;
+  $("w-budget-lab").textContent = rent ? "Monthly rent" : "Budget"; $("w-ftb-f").hidden = rent; $("w-ftb").checked = !!state.cost.ftb && !state.cost.extra; $("w-inc").value = state.cost.inc || "";
   $("w-min").innerHTML = opts(lo); $("w-max").innerHTML = opts(hi);
   $("w-kind-lab").textContent = rent ? "Bedrooms" : "Property type";
   $("w-kind").innerHTML = rent ? [["any", "Any size"], ...BED_ROWS].map(b => "<option value=\"" + b[0] + "\"" + (b[0] === state.beds ? " selected" : "") + ">" + b[1] + "</option>").join("") : [["A", "Any type"], ["F", "Flat"], ["T", "Terraced house"], ["S", "Semi-detached house"], ["D", "Detached house"]].map(t => "<option value=\"" + t[0] + "\"" + (t[0] === state.type ? " selected" : "") + ">" + t[1] + "</option>").join("");
@@ -2433,6 +2456,7 @@ function wizApply() {
 function wizSync() {
   const rent = W.mode === "rent", lo = +$("w-min").value, hi = +$("w-max").value;
   state.mode = W.mode; state.level = W.level;
+  { const v = parseFloat($("w-inc").value); state.cost.inc = isFinite(v) && v > 0 ? Math.min(Math.round(v), 2000000) : null; }
   if (rent) { state.rentMin = Math.min(lo, hi); state.rent = Math.max(lo, hi); state.beds = $("w-kind").value; } else { state.buyMin = Math.min(lo, hi); state.buy = Math.max(lo, hi); state.type = $("w-kind").value; state.bbeds = $("w-bbeds").value; if ($("w-ftb").checked !== (!!state.cost.ftb && !state.cost.extra)) { state.cost.ftb = $("w-ftb").checked; if (state.cost.ftb) state.cost.extra = false; } }
   const wd = id => $(id).value === "@" ? "" : $(id).value;
   state.dest = wd("w-dest"); state.maxMin = state.dest ? +$("w-mins").value : 0;
@@ -2522,6 +2546,7 @@ function start(saved) {
   $("detail").addEventListener("change", e => { if (e.target.dataset.work) { const k = e.target.dataset.work, v = parseFloat(e.target.value); state.work[k] = k === "fare" ? (e.target.value.trim() === "" || !isFinite(v) || v < 0 ? null : Math.min(v, 30000)) : +e.target.value; render(); return; } if (e.target.dataset.work2) { const k = e.target.dataset.work2, v = parseFloat(e.target.value); state.work2[k] = k === "fare" ? (e.target.value.trim() === "" || !isFinite(v) || v < 0 ? null : Math.min(v, 30000)) : +e.target.value; render(); return; } const t = e.target;
     if (t.dataset.prop) { const k = t.dataset.prop, v = parseFloat(t.value); state.prop[k] = ["type", "beds", "tenure"].includes(k) ? t.value : (t.value.trim() === "" || !isFinite(v) || v < 0 ? null : v); render(); return; }
     if (t.dataset.own) { const v = parseFloat(t.value); state.cost[t.dataset.own] = t.value.trim() === "" || !isFinite(v) ? null : Math.min(Math.max(Math.round(v), 0), 60000); render(); return; }
+    if (t.id === "m-inc" || t.id === "m-debt") { const v = parseFloat(t.value), k = t.id === "m-inc" ? "inc" : "debt"; state.cost[k] = isFinite(v) && v > 0 ? Math.min(Math.round(v), k === "inc" ? 2000000 : 20000) : null; window.ADJ_OPEN = true; render(); return; }
     if (t.id === "m-other") { const v = parseFloat(t.value); state.cost.other = isFinite(v) ? Math.min(Math.max(Math.round(v), 0), 5000) : 0; render(); return; }
     if (t.id === "m-buyer") { state.cost.ftb = t.value === "ftb"; state.cost.extra = t.value === "extra"; render(); return; }
     if (t.id === "m-cards") { state.cost.cards = +t.value; render(); return; }

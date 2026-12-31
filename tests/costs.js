@@ -20,6 +20,11 @@ const { chromium } = require('playwright'), path = require('path');
     // Bank of England averages apply only when the rate is left on automatic
     state.mort.auto = true; eq("auto rate 10% deposit", mRate(), 5.55, 0.001); state.mort.dep = 25; eq("auto rate 25% deposit", mRate(), 5.30, 0.001); state.mort.dep = 5; eq("auto rate 5% deposit, 2-year fix", mRate(), 5.82, 0.001); state.mort = {dep: 10, rate: 5, term: 25};
     state.cost.ftb = true; eq("gov.uk ftb example 500k", sdlt(500000), 10000); eq("ftb 300k", sdlt(300000), 0); eq("ftb 450k", sdlt(450000), 7500); eq("ftb 600k", sdlt(600000), 20000); state.cost.ftb = false;
+    // Affordability: loan as a multiple of income (4.5 times is the Bank of England yardstick) and rent as a share of gross income (30% is the ONS yardstick)
+    state.mort = {dep: 10, rate: 5, term: 25}; state.cost.inc = 80000; state.cost.debt = 0; eq("max price at 4.5x, 10% deposit", maxPrice(), 400000, 0.01); eq("rate + 1 point", monthlyAt(400000, 6), 2319.49, 0.01);
+    { const A0 = AREAS.district.find(x => buyVal(x)[0] != null), pr = buyVal(A0)[0], g = affordOf(A0); eq("loan multiple", g.mult, pr * 0.9 / 80000, 1e-9); if (g.ok !== (pr <= 400000)) f.push("within-lending flag must match 4.5 times income"); eq("share of income", g.share, monthly(pr) / (80000 / 12) * 100, 1e-6); }
+    state.cost.inc = null; if (affordOf(AREAS.district[0]) !== null) f.push("no income entered must give no verdict"); if (maxPrice() !== null) f.push("no income must give no maximum price");
+    state.mode = "rent"; state.cost.inc = 60000; { const A1 = AREAS.district.find(x => rentOf(x)[0] != null), r = rentOf(A1)[0], g = affordOf(A1); eq("rent share", g.share, r / 5000 * 100, 1e-6); if (g.ok !== (r <= 1500)) f.push("rent flag must match 30% of gross income"); } state.mode = "buy"; state.cost.inc = null;
     // Yearly travel hours: minutes each way x 2 x office days x weeks. 3 days x 46 weeks = 138 days (the Peterborough test case pattern)
     eq("year hours", yearHours(92, {days: 3, weeks: 46}), 423); eq("year hours 34", yearHours(34, {days: 3, weeks: 46}), 156); if (yearHours(null, {days: 3, weeks: 46}) !== null) f.push("unknown journey must stay unknown");
     // Cost per office day from a typed yearly ticket: £8,584 over 138 days = £62.20 (the Peterborough test case figure)
