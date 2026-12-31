@@ -3,6 +3,7 @@
 ## 31 December 2026 (awaiting approval)
 After an outside review of the tool:
 - Within reach on your income. Enter your household income on the first screen or under “Adjust” and each area says whether the typical home is within what lenders usually offer (4.5 times income, the Bank of England’s yardstick), what share of income the repayment takes, and what a one-point rise in the interest rate would add. Renting uses the ONS measure of 30% of income before tax. What you type stays on your device.
+- School exam results. Each school in a postcode report and on the map now shows its published 2025/26 results beside the Ofsted rating, with the England average: for primaries the share meeting the expected standard at 11, for secondaries the Attainment 8 score and the share with grade 5 or above in English and maths.
 - Change in recorded crime over two years, for every area that shows a crime rate, measured the same way inside and outside London.
 
 ## 30 December 2026, fifth update
