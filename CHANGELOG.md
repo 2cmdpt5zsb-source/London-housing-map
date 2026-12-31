@@ -1,5 +1,10 @@
 # Change log
 
+## 31 December 2026 (awaiting approval)
+After an outside review of the tool:
+- Within reach on your income. Enter your household income on the first screen or under “Adjust” and each area says whether the typical home is within what lenders usually offer (4.5 times income, the Bank of England’s yardstick), what share of income the repayment takes, and what a one-point rise in the interest rate would add. Renting uses the ONS measure of 30% of income before tax. What you type stays on your device.
+- Change in recorded crime over two years, for every area that shows a crime rate, measured the same way inside and outside London.
+
 ## 30 December 2026, fifth update
 - Price change after inflation. On the price-change tab each area now also shows its change in real terms, using the ONS Consumer Prices Index over the same years, and the map heading says how many areas are worth less after inflation. The cash figures are unchanged.
 
