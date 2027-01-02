@@ -1,6 +1,13 @@
 # Change log
 
-## 31 December 2026 (awaiting approval)
+## 31 December 2026, second update (awaiting approval)
+- Train reliability. The “Trains to London” table for commuter areas now shows how trains actually ran at each station over the last year: the share arriving within three minutes of time and the share cancelled, from the Office of Rail and Road. It counts all trains in both directions, all day.
+- Aircraft noise. Every area now shows the share of homes inside the airports’ published noise contours (55 dB or more), by day and at night, or says it is outside them.
+- Broadband. Each council section shows the share of premises that can get full-fibre, gigabit-capable and superfast broadband. Council-wide figures, January 2026.
+- Typical flat charges. When looking at flats with no service charge or ground rent entered, the monthly cost says what a typical flat pays (a regional survey figure) and what the total would be with it. The total itself still lists them as missing.
+- Fixes from an independent review of the income, school results and crime change features: debts no longer give a plain “within lending” verdict; very large or zero deposits no longer produce misleading price claims; primary schools are compared with England’s mainstream schools (65%) rather than all schools (63%); crime change is shown in whole numbers with “little change” under 5%, and names its source; keyboard focus is kept after typing a cost; About now describes all three.
+
+## 31 December 2026
 After an outside review of the tool:
 - Within reach on your income. Enter your household income on the first screen or under “Adjust” and each area says whether the typical home is within what lenders usually offer (4.5 times income, the Bank of England’s yardstick), what share of income the repayment takes, and what a one-point rise in the interest rate would add. Renting uses the ONS measure of 30% of income before tax. What you type stays on your device.
 - School exam results. Each school in a postcode report and on the map now shows its published 2025/26 results beside the Ofsted rating, with the England average: for primaries the share meeting the expected standard at 11, for secondaries the Attainment 8 score and the share with grade 5 or above in English and maths.

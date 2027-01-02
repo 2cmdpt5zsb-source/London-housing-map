@@ -78,7 +78,7 @@ def main(raw, index, out):
 
     eng = {}
     for r in rows(os.path.join(raw, "ks2_national_by_school_characteristics.csv")):
-        if (r["time_period"] == PERIOD and r["geographic_level"] == "National" and r["subject"] == "Reading, writing and maths" and r["establishment_type_group"] == "All schools"
+        if (r["time_period"] == PERIOD and r["geographic_level"] == "National" and r["subject"] == "Reading, writing and maths" and r["establishment_type_group"] == "State funded mainstream schools"
                 and all(r[k] == "Total" for k in ("sex", "school_cohort_size", "education_phase", "school_religious_character"))):
             assert "ks2" not in eng; eng["ks2"] = num(r["expected_standard_pupil_percent"])
     for r in rows(os.path.join(raw, "ks4_national_la_summary.csv")):
@@ -108,6 +108,9 @@ def main(raw, index, out):
             else: why = "miss: URN not in the key stage 4 file"
         count(area, ph, why)
     with open(out, "w", encoding="utf-8") as f:
+        # A published 0% for a school with pupils is left blank: in both cases seen (URNs 142263, 145772) another subject is high, so it is a recording problem, not a result.
+        for u, v in schools.items():
+            if v[0] == "P" and v[1] == 0: print("published 0% left blank:", u); v[1] = None
         json.dump({"year": YEAR, "published": PUBLISHED, "england": eng, "schools": dict(sorted(schools.items()))}, f, separators=(",", ":"), ensure_ascii=False)
     for k in sorted(tally): print(*k, tally[k], sep=" | ")
     print("england", eng, "| schools written", len(schools), "| linked through urn_ac", linked, "| bytes", os.path.getsize(out))
