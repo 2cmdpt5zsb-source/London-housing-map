@@ -1,6 +1,6 @@
 # Change log
 
-## 31 December 2026, second update (awaiting approval)
+## 31 December 2026, second update
 - Train reliability. The “Trains to London” table for commuter areas now shows how trains actually ran at each station over the last year: the share arriving within three minutes of time and the share cancelled, from the Office of Rail and Road. It counts all trains in both directions, all day.
 - Aircraft noise. Every area now shows the share of homes inside the airports’ published noise contours (55 dB or more), by day and at night, or says it is outside them.
 - Broadband. Each council section shows the share of premises that can get full-fibre, gigabit-capable and superfast broadband. Council-wide figures, January 2026.
